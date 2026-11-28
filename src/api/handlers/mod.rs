@@ -1,0 +1,29 @@
+//! Handler modules
+
+pub mod auth;
+pub mod subjects;
+pub mod topics;
+pub mod exams;
+pub mod question_papers;
+pub mod questions;
+pub mod quiz;
+pub mod progress;
+pub mod srs;
+pub mod achievements;
+pub mod streaks;
+pub mod bookmarks;
+pub mod notes;
+
+pub use auth::*;
+pub use subjects::*;
+pub use topics::*;
+pub use exams::*;
+pub use question_papers::*;
+pub use questions::*;
+pub use quiz::*;
+pub use progress::*;
+pub use srs::*;
+pub use achievements::*;
+pub use streaks::*;
+pub use bookmarks::*;
+pub use notes::*;
