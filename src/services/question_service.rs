@@ -1,12 +1,18 @@
 //! Question Service
 
+use crate::db::repositories::question_repo::{
+    count_questions, create_question, delete_question, find_by_id, find_questions,
+    find_with_options, get_random_questions, update_question,
+};
 use crate::db::DbPool;
-use crate::models::question::{Question, QuestionType, Difficulty, CreateQuestionRequest, UpdateQuestionRequest, QuestionWithOptions, QuestionForQuiz};
-use crate::models::question_option::{QuestionOption, CreateQuestionOptionRequest};
-use crate::db::repositories::question_repo::{create_question, find_by_id, find_with_options, find_questions, get_random_questions, update_question, delete_question, count_questions};
+use crate::models::question::{
+    CreateQuestionRequest, Difficulty, Question, QuestionForQuiz, QuestionType,
+    QuestionWithOptions, UpdateQuestionRequest,
+};
+use crate::models::question_option::{CreateQuestionOptionRequest, QuestionOption};
 use anyhow::Result;
-use ulid::Ulid;
 use chrono::Utc;
+use ulid::Ulid;
 
 pub struct QuestionService {
     pool: DbPool,
@@ -18,7 +24,11 @@ impl QuestionService {
     }
 
     /// Create a new question with options
-    pub async fn create_question(&self, req: CreateQuestionRequest, options: Vec<CreateQuestionOptionRequest>) -> Result<QuestionWithOptions> {
+    pub async fn create_question(
+        &self,
+        req: CreateQuestionRequest,
+        options: Vec<CreateQuestionOptionRequest>,
+    ) -> Result<QuestionWithOptions> {
         let question = create_question(&self.pool, req).await?;
 
         // Create options
@@ -44,7 +54,8 @@ impl QuestionService {
             .await?;
         }
 
-        self.get_question_with_details(&question.id).await?
+        self.get_question_with_details(&question.id)
+            .await?
             .ok_or_else(|| anyhow::anyhow!("Failed to retrieve created question"))
     }
 
@@ -65,7 +76,18 @@ impl QuestionService {
         limit: i64,
         offset: i64,
     ) -> Result<Vec<Question>> {
-        find_questions(&self.pool, subject_id, topic_id, exam_id, difficulty, question_type, is_verified, limit, offset).await
+        find_questions(
+            &self.pool,
+            subject_id,
+            topic_id,
+            exam_id,
+            difficulty,
+            question_type,
+            is_verified,
+            limit,
+            offset,
+        )
+        .await
     }
 
     /// Get random questions for quiz
@@ -81,7 +103,11 @@ impl QuestionService {
     }
 
     /// Update question
-    pub async fn update_question(&self, id: &str, req: UpdateQuestionRequest) -> Result<Option<Question>> {
+    pub async fn update_question(
+        &self,
+        id: &str,
+        req: UpdateQuestionRequest,
+    ) -> Result<Option<Question>> {
         update_question(&self.pool, id, req).await
     }
 

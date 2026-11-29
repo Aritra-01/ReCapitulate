@@ -1,13 +1,13 @@
 //! Progress Service
 
 use crate::db::DbPool;
-use crate::models::progress::{UserProgress, SubjectProgress, TopicProgress, ExamProgress};
+use crate::models::progress::{ExamProgress, SubjectProgress, TopicProgress, UserProgress};
 use crate::models::question::Question;
 use anyhow::Result;
-use ulid::Ulid;
 use chrono::Utc;
 use sqlx::Row;
 use std::sync::Arc;
+use ulid::Ulid;
 
 #[derive(sqlx::FromRow)]
 struct UserProgressWithSubject {
@@ -51,16 +51,33 @@ impl ProgressService {
         time_seconds: i32,
     ) -> Result<()> {
         // Update subject progress (subject_id is required, not Option)
-        self.update_progress(user_id, Some(&question.subject_id), None, None, is_correct, time_seconds).await?;
+        self.update_progress(
+            user_id,
+            Some(&question.subject_id),
+            None,
+            None,
+            is_correct,
+            time_seconds,
+        )
+        .await?;
 
         // Update topic progress
         if let Some(topic_id) = question.topic_id.as_deref() {
-            self.update_progress(user_id, None, Some(topic_id), None, is_correct, time_seconds).await?;
+            self.update_progress(
+                user_id,
+                None,
+                Some(topic_id),
+                None,
+                is_correct,
+                time_seconds,
+            )
+            .await?;
         }
 
         // Update exam progress
         if let Some(exam_id) = question.exam_id.as_deref() {
-            self.update_progress(user_id, None, None, Some(exam_id), is_correct, time_seconds).await?;
+            self.update_progress(user_id, None, None, Some(exam_id), is_correct, time_seconds)
+                .await?;
         }
 
         Ok(())
@@ -76,7 +93,9 @@ impl ProgressService {
         is_correct: bool,
         time_seconds: i32,
     ) -> Result<()> {
-        let mut progress = self.get_or_create_progress(user_id, subject_id, topic_id, exam_id).await?;
+        let mut progress = self
+            .get_or_create_progress(user_id, subject_id, topic_id, exam_id)
+            .await?;
 
         progress.total_questions += 1;
         progress.attempted_questions += 1;
@@ -85,11 +104,14 @@ impl ProgressService {
         }
 
         if progress.attempted_questions > 0 {
-            progress.mastery_level = progress.correct_questions as f64 / progress.attempted_questions as f64;
+            progress.mastery_level =
+                progress.correct_questions as f64 / progress.attempted_questions as f64;
         }
 
-        let total_time = progress.average_time_seconds.unwrap_or(0.0) * (progress.attempted_questions - 1) as f64;
-        progress.average_time_seconds = Some((total_time + time_seconds as f64) / progress.attempted_questions as f64);
+        let total_time = progress.average_time_seconds.unwrap_or(0.0)
+            * (progress.attempted_questions - 1) as f64;
+        progress.average_time_seconds =
+            Some((total_time + time_seconds as f64) / progress.attempted_questions as f64);
 
         progress.last_practiced = Some(Utc::now());
         progress.updated_at = Utc::now();
@@ -125,7 +147,7 @@ impl ProgressService {
             "SELECT * FROM user_progress WHERE user_id = $1 AND
             ($2 IS NULL OR subject_id = $2) AND
             ($3 IS NULL OR topic_id = $3) AND
-            ($4 IS NULL OR exam_id = $4)"
+            ($4 IS NULL OR exam_id = $4)",
         )
         .bind(user_id)
         .bind(subject_id)
@@ -184,7 +206,7 @@ impl ProgressService {
                FROM user_progress up
                JOIN subjects s ON s.id = up.subject_id
                WHERE up.user_id = $1 AND up.subject_id IS NOT NULL
-               ORDER BY up.mastery_level DESC"#
+               ORDER BY up.mastery_level DESC"#,
         )
         .bind(user_id)
         .fetch_all(&self.pool)
@@ -212,13 +234,17 @@ impl ProgressService {
     }
 
     /// Get topic progress for a subject
-    async fn get_topic_progress(&self, user_id: &str, subject_id: &str) -> Result<Vec<TopicProgress>> {
+    async fn get_topic_progress(
+        &self,
+        user_id: &str,
+        subject_id: &str,
+    ) -> Result<Vec<TopicProgress>> {
         let rows = sqlx::query_as::<_, UserProgressWithTopic>(
             r#"SELECT up.*, t.name as topic_name, t.slug as topic_slug
                FROM user_progress up
                JOIN topics t ON t.id = up.topic_id
                WHERE up.user_id = $1 AND up.subject_id = $2 AND up.topic_id IS NOT NULL
-               ORDER BY up.mastery_level DESC"#
+               ORDER BY up.mastery_level DESC"#,
         )
         .bind(user_id)
         .bind(subject_id)
@@ -249,7 +275,7 @@ impl ProgressService {
                FROM user_progress up
                JOIN exams e ON e.id = up.exam_id
                WHERE up.user_id = $1 AND up.exam_id IS NOT NULL
-               ORDER BY up.mastery_level DESC"#
+               ORDER BY up.mastery_level DESC"#,
         )
         .bind(user_id)
         .fetch_all(&self.pool)
@@ -262,7 +288,9 @@ impl ProgressService {
             let exam_slug = row.exam_slug;
             let exam_id = progress.exam_id.clone().unwrap();
 
-            let subjects = self.get_subject_progress_for_exam(user_id, &exam_id).await?;
+            let subjects = self
+                .get_subject_progress_for_exam(user_id, &exam_id)
+                .await?;
 
             // Get mock test stats
             let mock_tests_taken: i64 = sqlx::query_scalar(
@@ -315,13 +343,17 @@ impl ProgressService {
         Ok(results)
     }
 
-    async fn get_subject_progress_for_exam(&self, user_id: &str, exam_id: &str) -> Result<Vec<SubjectProgress>> {
+    async fn get_subject_progress_for_exam(
+        &self,
+        user_id: &str,
+        exam_id: &str,
+    ) -> Result<Vec<SubjectProgress>> {
         let rows = sqlx::query_as::<_, UserProgressWithSubject>(
             r#"SELECT up.*, s.name as subject_name, s.slug as subject_slug
                FROM user_progress up
                JOIN subjects s ON s.id = up.subject_id
                WHERE up.user_id = $1 AND up.exam_id = $2 AND up.subject_id IS NOT NULL
-               ORDER BY up.mastery_level DESC"#
+               ORDER BY up.mastery_level DESC"#,
         )
         .bind(user_id)
         .bind(exam_id)

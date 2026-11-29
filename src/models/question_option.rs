@@ -37,7 +37,12 @@ pub struct UpdateQuestionOptionRequest {
 }
 
 impl QuestionOption {
-    pub fn new(question_id: String, option_text: String, is_correct: bool, sort_order: i32) -> Self {
+    pub fn new(
+        question_id: String,
+        option_text: String,
+        is_correct: bool,
+        sort_order: i32,
+    ) -> Self {
         let now = Utc::now();
         let id = Ulid::new().to_string();
         Self {

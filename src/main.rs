@@ -13,8 +13,8 @@ mod services;
 use api::{create_router, AppState};
 use db::{create_pool, run_migrations, seed_data};
 use services::{
-    AuthService, QuestionService, QuizService, ProgressService,
-    SRSService, AchievementService, StreakService,
+    AchievementService, AuthService, ProgressService, QuestionService, QuizService, SRSService,
+    StreakService,
 };
 
 #[tokio::main]
@@ -28,8 +28,8 @@ async fn main() -> anyhow::Result<()> {
 
     dotenvy::dotenv().ok();
 
-    let database_url = std::env::var("DATABASE_URL")
-        .unwrap_or_else(|_| "sqlite://pyq_master.db".to_string());
+    let database_url =
+        std::env::var("DATABASE_URL").unwrap_or_else(|_| "sqlite://pyq_master.db".to_string());
     let jwt_secret = std::env::var("JWT_SECRET")
         .unwrap_or_else(|_| "your-super-secret-jwt-key-change-in-production".to_string());
     let jwt_expiry_hours: i64 = std::env::var("JWT_EXPIRY_HOURS")

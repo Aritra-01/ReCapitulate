@@ -1,20 +1,25 @@
 //! Quiz Service
 
 use crate::db::DbPool;
-use crate::models::quiz_session::{QuizSession, SessionType, SessionStatus, CreateQuizSessionRequest, UpdateQuizSessionRequest, QuizSessionResult, QuestionResult};
-use crate::models::question::{Question, QuestionType, QuestionForQuiz};
-use crate::models::question_option::QuestionOption;
-use crate::models::attempt::{UserQuestionAttempt, AttemptType, CreateAttemptRequest, AttemptResult};
+use crate::models::attempt::{
+    AttemptResult, AttemptType, CreateAttemptRequest, UserQuestionAttempt,
+};
 use crate::models::progress::UserProgress;
+use crate::models::question::{Question, QuestionForQuiz, QuestionType};
+use crate::models::question_option::QuestionOption;
+use crate::models::quiz_session::{
+    CreateQuizSessionRequest, QuestionResult, QuizSession, QuizSessionResult, SessionStatus,
+    SessionType, UpdateQuizSessionRequest,
+};
+use crate::services::achievement_service::AchievementService;
 use crate::services::progress_service::ProgressService;
 use crate::services::srs_service::SRSService;
 use crate::services::streak_service::StreakService;
-use crate::services::achievement_service::AchievementService;
 use anyhow::Result;
-use ulid::Ulid;
-use chrono::{Utc, Duration, NaiveDate};
+use chrono::{Duration, NaiveDate, Utc};
 use sqlx::Row;
 use std::sync::Arc;
+use ulid::Ulid;
 
 #[derive(sqlx::FromRow)]
 struct UserQuestionAttemptWithQuestion {
@@ -52,8 +57,16 @@ impl QuizService {
     }
 
     /// Start a new quiz session
-    pub async fn start_session(&self, user_id: &str, req: CreateQuizSessionRequest) -> Result<QuizSession> {
-        let session = QuizSession::new(user_id.to_string(), req.session_type, req.question_ids.clone());
+    pub async fn start_session(
+        &self,
+        user_id: &str,
+        req: CreateQuizSessionRequest,
+    ) -> Result<QuizSession> {
+        let session = QuizSession::new(
+            user_id.to_string(),
+            req.session_type,
+            req.question_ids.clone(),
+        );
 
         sqlx::query(
             r#"INSERT INTO quiz_sessions (id, user_id, exam_id, question_paper_id, session_type, title, status, total_questions, total_marks, time_limit_seconds, started_at, created_at, updated_at)
@@ -83,12 +96,10 @@ impl QuizService {
 
     /// Get session by ID
     pub async fn get_session(&self, id: &str) -> Result<Option<QuizSession>> {
-        let session = sqlx::query_as::<_, QuizSession>(
-            "SELECT * FROM quiz_sessions WHERE id = $1"
-        )
-        .bind(id)
-        .fetch_optional(&self.pool)
-        .await?;
+        let session = sqlx::query_as::<_, QuizSession>("SELECT * FROM quiz_sessions WHERE id = $1")
+            .bind(id)
+            .fetch_optional(&self.pool)
+            .await?;
         Ok(session)
     }
 
@@ -103,12 +114,10 @@ impl QuizService {
         time_spent: i32,
     ) -> Result<AttemptResult> {
         // Get question with options
-        let question = sqlx::query_as::<_, Question>(
-            "SELECT * FROM questions WHERE id = $1"
-        )
-        .bind(question_id)
-        .fetch_optional(&self.pool)
-        .await?;
+        let question = sqlx::query_as::<_, Question>("SELECT * FROM questions WHERE id = $1")
+            .bind(question_id)
+            .fetch_optional(&self.pool)
+            .await?;
 
         let question = question.ok_or_else(|| anyhow::anyhow!("Question not found"))?;
 
@@ -168,7 +177,11 @@ impl QuizService {
         };
 
         // Record attempt
-        let mut attempt = UserQuestionAttempt::new(user_id.to_string(), question_id.to_string(), AttemptType::Quiz);
+        let mut attempt = UserQuestionAttempt::new(
+            user_id.to_string(),
+            question_id.to_string(),
+            AttemptType::Quiz,
+        );
         attempt.session_id = Some(session_id.to_string());
         if let Some(opts) = selected_options {
             attempt.set_selected_options(opts);
@@ -197,13 +210,18 @@ impl QuizService {
         .await?;
 
         // Update session stats
-        self.update_session_stats(session_id, is_correct, marks_obtained, time_spent).await?;
+        self.update_session_stats(session_id, is_correct, marks_obtained, time_spent)
+            .await?;
 
         // Update progress
-        self.progress_service.update_on_question_attempt(user_id, &question, is_correct, time_spent).await?;
+        self.progress_service
+            .update_on_question_attempt(user_id, &question, is_correct, time_spent)
+            .await?;
 
         // Update SRS
-        self.srs_service.record_review(user_id, question_id, if is_correct { 5 } else { 2 }).await?;
+        self.srs_service
+            .record_review(user_id, question_id, if is_correct { 5 } else { 2 })
+            .await?;
 
         // Check achievements
         self.achievement_service.check_and_award(user_id).await?;
@@ -218,8 +236,16 @@ impl QuizService {
     }
 
     /// Update session statistics
-    async fn update_session_stats(&self, session_id: &str, is_correct: bool, marks: f64, time_spent: i32) -> Result<()> {
-        let mut session = self.get_session(session_id).await?
+    async fn update_session_stats(
+        &self,
+        session_id: &str,
+        is_correct: bool,
+        marks: f64,
+        time_spent: i32,
+    ) -> Result<()> {
+        let mut session = self
+            .get_session(session_id)
+            .await?
             .ok_or_else(|| anyhow::anyhow!("Session not found"))?;
 
         session.attempted_questions += 1;
@@ -250,7 +276,9 @@ impl QuizService {
 
     /// Complete a quiz session
     pub async fn complete_session(&self, session_id: &str) -> Result<QuizSessionResult> {
-        let mut session = self.get_session(session_id).await?
+        let mut session = self
+            .get_session(session_id)
+            .await?
             .ok_or_else(|| anyhow::anyhow!("Session not found"))?;
 
         session.complete();
@@ -273,7 +301,7 @@ impl QuizService {
                FROM user_question_attempts uqa
                JOIN questions q ON q.id = uqa.question_id
                WHERE uqa.session_id = $1
-               ORDER BY uqa.created_at"#
+               ORDER BY uqa.created_at"#,
         )
         .bind(session_id)
         .fetch_all(&self.pool)
@@ -314,32 +342,35 @@ impl QuizService {
 
     /// Pause a session
     pub async fn pause_session(&self, session_id: &str) -> Result<bool> {
-        let result = sqlx::query(
-            "UPDATE quiz_sessions SET status = $1, updated_at = $2 WHERE id = $3"
-        )
-        .bind(SessionStatus::Paused as i32)
-        .bind(Utc::now())
-        .bind(session_id)
-        .execute(&self.pool)
-        .await?;
+        let result =
+            sqlx::query("UPDATE quiz_sessions SET status = $1, updated_at = $2 WHERE id = $3")
+                .bind(SessionStatus::Paused as i32)
+                .bind(Utc::now())
+                .bind(session_id)
+                .execute(&self.pool)
+                .await?;
         Ok(result.rows_affected() > 0)
     }
 
     /// Resume a session
     pub async fn resume_session(&self, session_id: &str) -> Result<bool> {
-        let result = sqlx::query(
-            "UPDATE quiz_sessions SET status = $1, updated_at = $2 WHERE id = $3"
-        )
-        .bind(SessionStatus::InProgress as i32)
-        .bind(Utc::now())
-        .bind(session_id)
-        .execute(&self.pool)
-        .await?;
+        let result =
+            sqlx::query("UPDATE quiz_sessions SET status = $1, updated_at = $2 WHERE id = $3")
+                .bind(SessionStatus::InProgress as i32)
+                .bind(Utc::now())
+                .bind(session_id)
+                .execute(&self.pool)
+                .await?;
         Ok(result.rows_affected() > 0)
     }
 
     /// Get user's quiz history
-    pub async fn get_user_sessions(&self, user_id: &str, limit: i64, offset: i64) -> Result<Vec<QuizSession>> {
+    pub async fn get_user_sessions(
+        &self,
+        user_id: &str,
+        limit: i64,
+        offset: i64,
+    ) -> Result<Vec<QuizSession>> {
         let sessions = sqlx::query_as::<_, QuizSession>(
             "SELECT * FROM quiz_sessions WHERE user_id = $1 ORDER BY started_at DESC LIMIT $2 OFFSET $3"
         )

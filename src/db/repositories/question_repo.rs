@@ -1,14 +1,17 @@
 //! Question Repository
 
 use crate::db::DbPool;
-use crate::models::question::{Question, QuestionType, Difficulty, CreateQuestionRequest, UpdateQuestionRequest, QuestionWithOptions, QuestionForQuiz, QuestionOptionForQuiz};
+use crate::models::question::{
+    CreateQuestionRequest, Difficulty, Question, QuestionForQuiz, QuestionOptionForQuiz,
+    QuestionType, QuestionWithOptions, UpdateQuestionRequest,
+};
 use crate::models::question_option::QuestionOption;
 use anyhow::Result;
+use chrono::{DateTime, Utc};
+use serde::{Deserialize, Serialize};
 use sqlx::Row;
 use ulid::Ulid;
-use chrono::{DateTime, Utc};
 use validator::Validate;
-use serde::{Deserialize, Serialize};
 
 #[derive(Debug, Serialize, Deserialize, sqlx::FromRow)]
 struct QuestionWithOptionsJson {
@@ -69,12 +72,10 @@ pub async fn create_question(pool: &DbPool, req: CreateQuestionRequest) -> Resul
 
 /// Find question by ID
 pub async fn find_by_id(pool: &DbPool, id: &str) -> Result<Option<Question>> {
-    let question = sqlx::query_as::<_, Question>(
-        "SELECT * FROM questions WHERE id = $1"
-    )
-    .bind(id)
-    .fetch_optional(pool)
-    .await?;
+    let question = sqlx::query_as::<_, Question>("SELECT * FROM questions WHERE id = $1")
+        .bind(id)
+        .fetch_optional(pool)
+        .await?;
     Ok(question)
 }
 
@@ -83,7 +84,7 @@ pub async fn find_with_options(pool: &DbPool, id: &str) -> Result<Option<Questio
     let question = find_by_id(pool, id).await?;
     if let Some(q) = question {
         let options = sqlx::query_as::<_, QuestionOption>(
-            "SELECT * FROM question_options WHERE question_id = $1 ORDER BY sort_order"
+            "SELECT * FROM question_options WHERE question_id = $1 ORDER BY sort_order",
         )
         .bind(id)
         .fetch_all(pool)
@@ -102,7 +103,9 @@ pub async fn find_with_options(pool: &DbPool, id: &str) -> Result<Option<Questio
                 .bind(topic_id)
                 .fetch_optional(pool)
                 .await?
-        } else { None };
+        } else {
+            None
+        };
 
         // Get exam name if exists
         let exam_name = if let Some(exam_id) = &q.exam_id {
@@ -110,7 +113,9 @@ pub async fn find_with_options(pool: &DbPool, id: &str) -> Result<Option<Questio
                 .bind(exam_id)
                 .fetch_optional(pool)
                 .await?
-        } else { None };
+        } else {
+            None
+        };
 
         Ok(Some(QuestionWithOptions {
             question: q,
@@ -148,18 +153,31 @@ pub async fn find_questions(
         query_builder.push(" AND exam_id = ").push_bind(eid);
     }
     if let Some(diff) = difficulty {
-        query_builder.push(" AND difficulty = ").push_bind(diff as i32);
+        query_builder
+            .push(" AND difficulty = ")
+            .push_bind(diff as i32);
     }
     if let Some(qtype) = question_type {
-        query_builder.push(" AND question_type = ").push_bind(qtype as i32);
+        query_builder
+            .push(" AND question_type = ")
+            .push_bind(qtype as i32);
     }
     if let Some(verified) = is_verified {
-        query_builder.push(" AND is_verified = ").push_bind(verified);
+        query_builder
+            .push(" AND is_verified = ")
+            .push_bind(verified);
     }
 
-    query_builder.push(" ORDER BY created_at DESC LIMIT ").push_bind(limit).push(" OFFSET ").push_bind(offset);
+    query_builder
+        .push(" ORDER BY created_at DESC LIMIT ")
+        .push_bind(limit)
+        .push(" OFFSET ")
+        .push_bind(offset);
 
-    let questions = query_builder.build_query_as::<Question>().fetch_all(pool).await?;
+    let questions = query_builder
+        .build_query_as::<Question>()
+        .fetch_all(pool)
+        .await?;
 
     Ok(questions)
 }
@@ -245,7 +263,11 @@ pub async fn get_random_questions(
 }
 
 /// Update question
-pub async fn update_question(pool: &DbPool, id: &str, req: UpdateQuestionRequest) -> Result<Option<Question>> {
+pub async fn update_question(
+    pool: &DbPool,
+    id: &str,
+    req: UpdateQuestionRequest,
+) -> Result<Option<Question>> {
     let mut question = find_by_id(pool, id).await?;
     if let Some(ref mut q) = question {
         if let Some(text) = req.question_text {

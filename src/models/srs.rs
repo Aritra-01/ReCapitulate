@@ -77,7 +77,8 @@ impl UserQuestionSRS {
             } else if self.repetitions == 1 {
                 self.interval_days = 6;
             } else {
-                self.interval_days = (self.interval_days as f64 * self.easiness_factor).round() as i32;
+                self.interval_days =
+                    (self.interval_days as f64 * self.easiness_factor).round() as i32;
             }
             self.repetitions += 1;
         } else {

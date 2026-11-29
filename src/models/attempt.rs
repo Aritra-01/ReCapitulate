@@ -50,11 +50,7 @@ pub struct AttemptResult {
 }
 
 impl UserQuestionAttempt {
-    pub fn new(
-        user_id: String,
-        question_id: String,
-        attempt_type: AttemptType,
-    ) -> Self {
+    pub fn new(user_id: String, question_id: String, attempt_type: AttemptType) -> Self {
         let now = Utc::now();
         let id = Ulid::new().to_string();
         Self {
@@ -73,7 +69,8 @@ impl UserQuestionAttempt {
     }
 
     pub fn selected_options_vec(&self) -> Vec<String> {
-        self.selected_options.as_ref()
+        self.selected_options
+            .as_ref()
             .and_then(|s| serde_json::from_str(s).ok())
             .unwrap_or_default()
     }

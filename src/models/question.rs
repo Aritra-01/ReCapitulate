@@ -1,11 +1,11 @@
 //! Question models
 
+use crate::models::QuestionOption;
 use chrono::{DateTime, Utc};
 use serde::{Deserialize, Serialize};
 use sqlx::FromRow;
 use ulid::Ulid;
 use validator::Validate;
-use crate::models::QuestionOption;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, sqlx::Type)]
 #[sqlx(type_name = "TEXT", rename_all = "snake_case")]
@@ -113,11 +113,7 @@ pub struct QuestionOptionForQuiz {
 }
 
 impl Question {
-    pub fn new(
-        subject_id: String,
-        question_text: String,
-        question_type: QuestionType,
-    ) -> Self {
+    pub fn new(subject_id: String, question_text: String, question_type: QuestionType) -> Self {
         let now = Utc::now();
         let id = Ulid::new().to_string();
         Self {
@@ -144,7 +140,8 @@ impl Question {
     }
 
     pub fn tags_vec(&self) -> Vec<String> {
-        self.tags.as_ref()
+        self.tags
+            .as_ref()
             .and_then(|t| serde_json::from_str(t).ok())
             .unwrap_or_default()
     }

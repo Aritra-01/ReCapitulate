@@ -1,8 +1,8 @@
 //! Database connection pool
 
-use sqlx::{Pool, Sqlite, sqlite::SqlitePoolOptions};
-use std::time::Duration;
 use anyhow::Result;
+use sqlx::{sqlite::SqlitePoolOptions, Pool, Sqlite};
+use std::time::Duration;
 use tracing::info;
 
 pub type DbPool = Pool<Sqlite>;
@@ -21,18 +21,31 @@ pub async fn create_pool(database_url: &str, max_connections: u32) -> Result<DbP
                 .foreign_keys(true)
                 .journal_mode(sqlx::sqlite::SqliteJournalMode::Wal)
                 .synchronous(sqlx::sqlite::SqliteSynchronous::Normal)
-                .busy_timeout(Duration::from_secs(30))
+                .busy_timeout(Duration::from_secs(30)),
         )
         .await?;
 
     // Enable WAL mode and optimize settings
-    sqlx::query("PRAGMA journal_mode = WAL;").execute(&pool).await?;
-    sqlx::query("PRAGMA synchronous = NORMAL;").execute(&pool).await?;
-    sqlx::query("PRAGMA cache_size = -32768;").execute(&pool).await?; // 32MB cache
-    sqlx::query("PRAGMA temp_store = MEMORY;").execute(&pool).await?;
-    sqlx::query("PRAGMA mmap_size = 268435456;").execute(&pool).await?; // 256MB mmap
+    sqlx::query("PRAGMA journal_mode = WAL;")
+        .execute(&pool)
+        .await?;
+    sqlx::query("PRAGMA synchronous = NORMAL;")
+        .execute(&pool)
+        .await?;
+    sqlx::query("PRAGMA cache_size = -32768;")
+        .execute(&pool)
+        .await?; // 32MB cache
+    sqlx::query("PRAGMA temp_store = MEMORY;")
+        .execute(&pool)
+        .await?;
+    sqlx::query("PRAGMA mmap_size = 268435456;")
+        .execute(&pool)
+        .await?; // 256MB mmap
 
-    info!("Database pool created with {} max connections", max_connections);
+    info!(
+        "Database pool created with {} max connections",
+        max_connections
+    );
     Ok(pool)
 }
 

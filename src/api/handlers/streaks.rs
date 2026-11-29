@@ -1,14 +1,14 @@
 //! Streak Handlers
 
+use crate::models::user::Claims;
+use crate::services::streak_service::StreakService;
 use axum::{
-    extract::{State, Extension, Json, Query},
+    extract::{Extension, Json, Query, State},
     http::StatusCode,
     response::IntoResponse,
 };
-use crate::services::streak_service::StreakService;
-use crate::models::user::Claims;
-use std::sync::Arc;
 use serde::Deserialize;
+use std::sync::Arc;
 
 #[derive(Deserialize)]
 pub struct LeaderboardQuery {
@@ -22,7 +22,11 @@ pub async fn get_streak(
 ) -> impl IntoResponse {
     match service.get_streak_info(&claims.sub).await {
         Ok(streak) => (StatusCode::OK, Json(streak)).into_response(),
-        Err(e) => (StatusCode::INTERNAL_SERVER_ERROR, Json(serde_json::json!({ "error": e.to_string() }))).into_response(),
+        Err(e) => (
+            StatusCode::INTERNAL_SERVER_ERROR,
+            Json(serde_json::json!({ "error": e.to_string() })),
+        )
+            .into_response(),
     }
 }
 
@@ -35,6 +39,10 @@ pub async fn get_leaderboard(
 
     match service.get_leaderboard(limit).await {
         Ok(leaderboard) => (StatusCode::OK, Json(leaderboard)).into_response(),
-        Err(e) => (StatusCode::INTERNAL_SERVER_ERROR, Json(serde_json::json!({ "error": e.to_string() }))).into_response(),
+        Err(e) => (
+            StatusCode::INTERNAL_SERVER_ERROR,
+            Json(serde_json::json!({ "error": e.to_string() })),
+        )
+            .into_response(),
     }
 }

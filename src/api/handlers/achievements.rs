@@ -1,12 +1,12 @@
 //! Achievement Handlers
 
+use crate::models::user::Claims;
+use crate::services::achievement_service::AchievementService;
 use axum::{
-    extract::{State, Extension, Json},
+    extract::{Extension, Json, State},
     http::StatusCode,
     response::IntoResponse,
 };
-use crate::services::achievement_service::AchievementService;
-use crate::models::user::Claims;
 use std::sync::Arc;
 
 /// Get all achievements with user's progress
@@ -16,7 +16,11 @@ pub async fn get_achievements(
 ) -> impl IntoResponse {
     match service.get_user_achievements(&claims.sub).await {
         Ok(achievements) => (StatusCode::OK, Json(achievements)).into_response(),
-        Err(e) => (StatusCode::INTERNAL_SERVER_ERROR, Json(serde_json::json!({ "error": e.to_string() }))).into_response(),
+        Err(e) => (
+            StatusCode::INTERNAL_SERVER_ERROR,
+            Json(serde_json::json!({ "error": e.to_string() })),
+        )
+            .into_response(),
     }
 }
 
@@ -27,6 +31,10 @@ pub async fn check_achievements(
 ) -> impl IntoResponse {
     match service.check_and_award(&claims.sub).await {
         Ok(awarded) => (StatusCode::OK, Json(awarded)).into_response(),
-        Err(e) => (StatusCode::INTERNAL_SERVER_ERROR, Json(serde_json::json!({ "error": e.to_string() }))).into_response(),
+        Err(e) => (
+            StatusCode::INTERNAL_SERVER_ERROR,
+            Json(serde_json::json!({ "error": e.to_string() })),
+        )
+            .into_response(),
     }
 }

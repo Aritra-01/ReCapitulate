@@ -126,7 +126,8 @@ impl QuizSession {
 
     pub fn calculate_percentage(&mut self) {
         if self.total_questions > 0 {
-            self.percentage = Some((self.correct_answers as f64 / self.total_questions as f64) * 100.0);
+            self.percentage =
+                Some((self.correct_answers as f64 / self.total_questions as f64) * 100.0);
         }
     }
 

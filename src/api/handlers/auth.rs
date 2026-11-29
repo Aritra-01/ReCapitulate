@@ -1,13 +1,16 @@
 //! Auth Handlers
 
+use crate::models::user::Claims;
+use crate::models::user::{
+    AuthResponse, ChangePasswordRequest, CreateUserRequest, ForgotPasswordRequest, LoginRequest,
+    ResetPasswordRequest, UpdateUserRequest, UserProfile,
+};
+use crate::services::auth_service::AuthService;
 use axum::{
-    extract::{State, Extension, Json},
+    extract::{Extension, Json, State},
     http::StatusCode,
     response::IntoResponse,
 };
-use crate::services::auth_service::AuthService;
-use crate::models::user::{CreateUserRequest, LoginRequest, ChangePasswordRequest, ForgotPasswordRequest, ResetPasswordRequest, UpdateUserRequest, AuthResponse, UserProfile};
-use crate::models::user::Claims;
 use std::sync::Arc;
 
 /// Register a new user
@@ -17,7 +20,11 @@ pub async fn register(
 ) -> impl IntoResponse {
     match auth_service.register(req).await {
         Ok(response) => (StatusCode::CREATED, Json(response)).into_response(),
-        Err(e) => (StatusCode::BAD_REQUEST, Json(serde_json::json!({ "error": e.to_string() }))).into_response(),
+        Err(e) => (
+            StatusCode::BAD_REQUEST,
+            Json(serde_json::json!({ "error": e.to_string() })),
+        )
+            .into_response(),
     }
 }
 
@@ -28,7 +35,11 @@ pub async fn login(
 ) -> impl IntoResponse {
     match auth_service.login(req).await {
         Ok(response) => (StatusCode::OK, Json(response)).into_response(),
-        Err(e) => (StatusCode::UNAUTHORIZED, Json(serde_json::json!({ "error": e.to_string() }))).into_response(),
+        Err(e) => (
+            StatusCode::UNAUTHORIZED,
+            Json(serde_json::json!({ "error": e.to_string() })),
+        )
+            .into_response(),
     }
 }
 
@@ -41,12 +52,24 @@ pub async fn verify_email(
     match auth_service.verify_email(token).await {
         Ok(success) => {
             if success {
-                (StatusCode::OK, Json(serde_json::json!({ "message": "Email verified successfully" }))).into_response()
+                (
+                    StatusCode::OK,
+                    Json(serde_json::json!({ "message": "Email verified successfully" })),
+                )
+                    .into_response()
             } else {
-                (StatusCode::BAD_REQUEST, Json(serde_json::json!({ "error": "Invalid or expired token" }))).into_response()
+                (
+                    StatusCode::BAD_REQUEST,
+                    Json(serde_json::json!({ "error": "Invalid or expired token" })),
+                )
+                    .into_response()
             }
         }
-        Err(e) => (StatusCode::INTERNAL_SERVER_ERROR, Json(serde_json::json!({ "error": e.to_string() }))).into_response(),
+        Err(e) => (
+            StatusCode::INTERNAL_SERVER_ERROR,
+            Json(serde_json::json!({ "error": e.to_string() })),
+        )
+            .into_response(),
     }
 }
 
@@ -56,8 +79,18 @@ pub async fn forgot_password(
     Json(req): Json<ForgotPasswordRequest>,
 ) -> impl IntoResponse {
     match auth_service.forgot_password(req).await {
-        Ok(_) => (StatusCode::OK, Json(serde_json::json!({ "message": "If the email exists, a reset link has been sent" }))).into_response(),
-        Err(e) => (StatusCode::INTERNAL_SERVER_ERROR, Json(serde_json::json!({ "error": e.to_string() }))).into_response(),
+        Ok(_) => (
+            StatusCode::OK,
+            Json(
+                serde_json::json!({ "message": "If the email exists, a reset link has been sent" }),
+            ),
+        )
+            .into_response(),
+        Err(e) => (
+            StatusCode::INTERNAL_SERVER_ERROR,
+            Json(serde_json::json!({ "error": e.to_string() })),
+        )
+            .into_response(),
     }
 }
 
@@ -69,12 +102,24 @@ pub async fn reset_password(
     match auth_service.reset_password(req).await {
         Ok(success) => {
             if success {
-                (StatusCode::OK, Json(serde_json::json!({ "message": "Password reset successfully" }))).into_response()
+                (
+                    StatusCode::OK,
+                    Json(serde_json::json!({ "message": "Password reset successfully" })),
+                )
+                    .into_response()
             } else {
-                (StatusCode::BAD_REQUEST, Json(serde_json::json!({ "error": "Invalid or expired token" }))).into_response()
+                (
+                    StatusCode::BAD_REQUEST,
+                    Json(serde_json::json!({ "error": "Invalid or expired token" })),
+                )
+                    .into_response()
             }
         }
-        Err(e) => (StatusCode::INTERNAL_SERVER_ERROR, Json(serde_json::json!({ "error": e.to_string() }))).into_response(),
+        Err(e) => (
+            StatusCode::INTERNAL_SERVER_ERROR,
+            Json(serde_json::json!({ "error": e.to_string() })),
+        )
+            .into_response(),
     }
 }
 
@@ -85,8 +130,16 @@ pub async fn get_profile(
 ) -> impl IntoResponse {
     match auth_service.get_profile(&claims.sub).await {
         Ok(Some(profile)) => (StatusCode::OK, Json(profile)).into_response(),
-        Ok(None) => (StatusCode::NOT_FOUND, Json(serde_json::json!({ "error": "User not found" }))).into_response(),
-        Err(e) => (StatusCode::INTERNAL_SERVER_ERROR, Json(serde_json::json!({ "error": e.to_string() }))).into_response(),
+        Ok(None) => (
+            StatusCode::NOT_FOUND,
+            Json(serde_json::json!({ "error": "User not found" })),
+        )
+            .into_response(),
+        Err(e) => (
+            StatusCode::INTERNAL_SERVER_ERROR,
+            Json(serde_json::json!({ "error": e.to_string() })),
+        )
+            .into_response(),
     }
 }
 
@@ -98,8 +151,16 @@ pub async fn update_profile(
 ) -> impl IntoResponse {
     match auth_service.update_profile(&claims.sub, req).await {
         Ok(Some(profile)) => (StatusCode::OK, Json(profile)).into_response(),
-        Ok(None) => (StatusCode::NOT_FOUND, Json(serde_json::json!({ "error": "User not found" }))).into_response(),
-        Err(e) => (StatusCode::INTERNAL_SERVER_ERROR, Json(serde_json::json!({ "error": e.to_string() }))).into_response(),
+        Ok(None) => (
+            StatusCode::NOT_FOUND,
+            Json(serde_json::json!({ "error": "User not found" })),
+        )
+            .into_response(),
+        Err(e) => (
+            StatusCode::INTERNAL_SERVER_ERROR,
+            Json(serde_json::json!({ "error": e.to_string() })),
+        )
+            .into_response(),
     }
 }
 
@@ -112,11 +173,23 @@ pub async fn change_password(
     match auth_service.change_password(&claims.sub, req).await {
         Ok(success) => {
             if success {
-                (StatusCode::OK, Json(serde_json::json!({ "message": "Password changed successfully" }))).into_response()
+                (
+                    StatusCode::OK,
+                    Json(serde_json::json!({ "message": "Password changed successfully" })),
+                )
+                    .into_response()
             } else {
-                (StatusCode::BAD_REQUEST, Json(serde_json::json!({ "error": "Current password is incorrect" }))).into_response()
+                (
+                    StatusCode::BAD_REQUEST,
+                    Json(serde_json::json!({ "error": "Current password is incorrect" })),
+                )
+                    .into_response()
             }
         }
-        Err(e) => (StatusCode::INTERNAL_SERVER_ERROR, Json(serde_json::json!({ "error": e.to_string() }))).into_response(),
+        Err(e) => (
+            StatusCode::INTERNAL_SERVER_ERROR,
+            Json(serde_json::json!({ "error": e.to_string() })),
+        )
+            .into_response(),
     }
 }

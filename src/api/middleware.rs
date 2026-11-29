@@ -1,13 +1,13 @@
 //! API Middleware
 
+use crate::models::user::Claims;
+use crate::services::auth_service::AuthService;
 use axum::{
     extract::{Request, State},
     http::{HeaderMap, StatusCode},
     middleware::Next,
     response::Response,
 };
-use crate::services::auth_service::AuthService;
-use crate::models::user::Claims;
 use governor::{Quota, RateLimiter};
 use std::num::NonZeroU32;
 use std::sync::Arc;
@@ -26,7 +26,8 @@ pub async fn auth_middleware(
 
     let token = auth_header.ok_or(StatusCode::UNAUTHORIZED)?;
 
-    let claims = auth_service.validate_token(token)
+    let claims = auth_service
+        .validate_token(token)
         .map_err(|_| StatusCode::UNAUTHORIZED)?;
 
     // Add claims to request extensions
@@ -58,10 +59,7 @@ pub fn get_claims(request: &Request) -> Option<&Claims> {
 }
 
 /// Require admin role
-pub async fn admin_middleware(
-    request: Request,
-    next: Next,
-) -> Result<Response, StatusCode> {
+pub async fn admin_middleware(request: Request, next: Next) -> Result<Response, StatusCode> {
     let claims = get_claims(&request).ok_or(StatusCode::UNAUTHORIZED)?;
     if claims.role != crate::models::user::UserRole::Admin {
         return Err(StatusCode::FORBIDDEN);
@@ -72,8 +70,10 @@ pub async fn admin_middleware(
 /// Rate limiter state for different endpoint groups
 #[derive(Clone)]
 pub struct RateLimiterState {
-    pub auth_limiter: Arc<RateLimiter<gov::state::InMemoryState, gov::clock::DefaultClock, gov::state::NotKeyed>>,
-    pub api_limiter: Arc<RateLimiter<gov::state::InMemoryState, gov::clock::DefaultClock, gov::state::NotKeyed>>,
+    pub auth_limiter:
+        Arc<RateLimiter<gov::state::InMemoryState, gov::clock::DefaultClock, gov::state::NotKeyed>>,
+    pub api_limiter:
+        Arc<RateLimiter<gov::state::InMemoryState, gov::clock::DefaultClock, gov::state::NotKeyed>>,
 }
 
 impl RateLimiterState {
@@ -96,7 +96,10 @@ pub async fn auth_rate_limit_middleware(
     request: Request,
     next: Next,
 ) -> Result<Response, StatusCode> {
-    rate_limiter.auth_limiter.check().map_err(|_| StatusCode::TOO_MANY_REQUESTS)?;
+    rate_limiter
+        .auth_limiter
+        .check()
+        .map_err(|_| StatusCode::TOO_MANY_REQUESTS)?;
     Ok(next.run(request).await)
 }
 
@@ -106,7 +109,10 @@ pub async fn api_rate_limit_middleware(
     request: Request,
     next: Next,
 ) -> Result<Response, StatusCode> {
-    rate_limiter.api_limiter.check().map_err(|_| StatusCode::TOO_MANY_REQUESTS)?;
+    rate_limiter
+        .api_limiter
+        .check()
+        .map_err(|_| StatusCode::TOO_MANY_REQUESTS)?;
     Ok(next.run(request).await)
 }
 

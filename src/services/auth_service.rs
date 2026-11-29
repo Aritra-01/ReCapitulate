@@ -1,14 +1,20 @@
 //! Authentication Service
 
+use crate::db::repositories::user_repo::{
+    change_password, create_user, find_by_email, find_by_id, find_by_reset_token, reset_password,
+    set_reset_token, update_last_login, update_user, verify_email,
+};
 use crate::db::DbPool;
-use crate::models::user::{User, UserProfile, CreateUserRequest, LoginRequest, Claims, AuthResponse, ChangePasswordRequest, ForgotPasswordRequest, ResetPasswordRequest, UpdateUserRequest};
-use crate::db::repositories::user_repo::{create_user, find_by_email, find_by_id, verify_email, set_reset_token, find_by_reset_token, reset_password, change_password, update_last_login, update_user};
+use crate::models::user::{
+    AuthResponse, ChangePasswordRequest, Claims, CreateUserRequest, ForgotPasswordRequest,
+    LoginRequest, ResetPasswordRequest, UpdateUserRequest, User, UserProfile,
+};
 use anyhow::Result;
-use jsonwebtoken::{encode, decode, Header, Validation, EncodingKey, DecodingKey};
-use chrono::{Utc, Duration};
-use ulid::Ulid;
+use chrono::{Duration, Utc};
+use jsonwebtoken::{decode, encode, DecodingKey, EncodingKey, Header, Validation};
 use std::sync::Arc;
 use tracing::info;
+use ulid::Ulid;
 
 #[derive(Clone)]
 pub struct AuthService {
@@ -47,7 +53,8 @@ impl AuthService {
 
     /// Login user
     pub async fn login(&self, req: LoginRequest) -> Result<AuthResponse> {
-        let user = find_by_email(&self.pool, &req.email).await?
+        let user = find_by_email(&self.pool, &req.email)
+            .await?
             .ok_or_else(|| anyhow::anyhow!("Invalid credentials"))?;
 
         // Verify password
@@ -69,7 +76,9 @@ impl AuthService {
 
     /// Verify email with token
     pub async fn verify_email(&self, token: &str) -> Result<bool> {
-        let user = crate::db::repositories::user_repo::find_by_verification_token(&self.pool, token).await?;
+        let user =
+            crate::db::repositories::user_repo::find_by_verification_token(&self.pool, token)
+                .await?;
         if let Some(user) = user {
             return verify_email(&self.pool, &user.id).await;
         }
@@ -100,17 +109,31 @@ impl AuthService {
 
     /// Change password (authenticated)
     pub async fn change_password(&self, user_id: &str, req: ChangePasswordRequest) -> Result<bool> {
-        change_password(&self.pool, user_id, &req.current_password, &req.new_password).await
+        change_password(
+            &self.pool,
+            user_id,
+            &req.current_password,
+            &req.new_password,
+        )
+        .await
     }
 
     /// Get current user profile
     pub async fn get_profile(&self, user_id: &str) -> Result<Option<UserProfile>> {
-        find_by_id(&self.pool, user_id).await.map(|u| u.map(|u| u.into()))
+        find_by_id(&self.pool, user_id)
+            .await
+            .map(|u| u.map(|u| u.into()))
     }
 
     /// Update user profile
-    pub async fn update_profile(&self, user_id: &str, req: UpdateUserRequest) -> Result<Option<UserProfile>> {
-        update_user(&self.pool, user_id, req.full_name, req.avatar_url).await.map(|u| u.map(|u| u.into()))
+    pub async fn update_profile(
+        &self,
+        user_id: &str,
+        req: UpdateUserRequest,
+    ) -> Result<Option<UserProfile>> {
+        update_user(&self.pool, user_id, req.full_name, req.avatar_url)
+            .await
+            .map(|u| u.map(|u| u.into()))
     }
 
     /// Generate JWT token
@@ -121,7 +144,11 @@ impl AuthService {
             user.role,
             self.jwt_expiry_hours,
         );
-        let token = encode(&Header::default(), &claims, &EncodingKey::from_secret(self.jwt_secret.as_bytes()))?;
+        let token = encode(
+            &Header::default(),
+            &claims,
+            &EncodingKey::from_secret(self.jwt_secret.as_bytes()),
+        )?;
         Ok(token)
     }
 

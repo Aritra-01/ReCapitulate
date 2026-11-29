@@ -1,15 +1,15 @@
 //! SRS Handlers
 
+use crate::models::srs::SRSReviewRequest;
+use crate::models::user::Claims;
+use crate::services::srs_service::SRSService;
 use axum::{
-    extract::{State, Extension, Json, Path, Query},
+    extract::{Extension, Json, Path, Query, State},
     http::StatusCode,
     response::IntoResponse,
 };
-use crate::services::srs_service::SRSService;
-use crate::models::srs::SRSReviewRequest;
-use crate::models::user::Claims;
-use std::sync::Arc;
 use serde::Deserialize;
+use std::sync::Arc;
 
 #[derive(Deserialize)]
 pub struct DueQuestionsQuery {
@@ -26,7 +26,11 @@ pub async fn get_due_questions(
 
     match service.get_due_questions(&claims.sub, limit).await {
         Ok(questions) => (StatusCode::OK, Json(questions)).into_response(),
-        Err(e) => (StatusCode::INTERNAL_SERVER_ERROR, Json(serde_json::json!({ "error": e.to_string() }))).into_response(),
+        Err(e) => (
+            StatusCode::INTERNAL_SERVER_ERROR,
+            Json(serde_json::json!({ "error": e.to_string() })),
+        )
+            .into_response(),
     }
 }
 
@@ -38,12 +42,23 @@ pub async fn submit_review(
 ) -> impl IntoResponse {
     // Validate quality (0-5)
     if req.quality < 0 || req.quality > 5 {
-        return (StatusCode::BAD_REQUEST, Json(serde_json::json!({ "error": "Quality must be between 0 and 5" }))).into_response();
+        return (
+            StatusCode::BAD_REQUEST,
+            Json(serde_json::json!({ "error": "Quality must be between 0 and 5" })),
+        )
+            .into_response();
     }
 
-    match service.record_review(&claims.sub, &req.question_id, req.quality).await {
+    match service
+        .record_review(&claims.sub, &req.question_id, req.quality)
+        .await
+    {
         Ok(response) => (StatusCode::OK, Json(response)).into_response(),
-        Err(e) => (StatusCode::INTERNAL_SERVER_ERROR, Json(serde_json::json!({ "error": e.to_string() }))).into_response(),
+        Err(e) => (
+            StatusCode::INTERNAL_SERVER_ERROR,
+            Json(serde_json::json!({ "error": e.to_string() })),
+        )
+            .into_response(),
     }
 }
 
@@ -54,7 +69,11 @@ pub async fn get_stats(
 ) -> impl IntoResponse {
     match service.get_stats(&claims.sub).await {
         Ok(stats) => (StatusCode::OK, Json(stats)).into_response(),
-        Err(e) => (StatusCode::INTERNAL_SERVER_ERROR, Json(serde_json::json!({ "error": e.to_string() }))).into_response(),
+        Err(e) => (
+            StatusCode::INTERNAL_SERVER_ERROR,
+            Json(serde_json::json!({ "error": e.to_string() })),
+        )
+            .into_response(),
     }
 }
 
@@ -65,8 +84,20 @@ pub async fn reset_question(
     Path(question_id): Path<String>,
 ) -> impl IntoResponse {
     match service.reset_question(&claims.sub, &question_id).await {
-        Ok(true) => (StatusCode::OK, Json(serde_json::json!({ "message": "SRS reset successfully" }))).into_response(),
-        Ok(false) => (StatusCode::NOT_FOUND, Json(serde_json::json!({ "error": "SRS record not found" }))).into_response(),
-        Err(e) => (StatusCode::INTERNAL_SERVER_ERROR, Json(serde_json::json!({ "error": e.to_string() }))).into_response(),
+        Ok(true) => (
+            StatusCode::OK,
+            Json(serde_json::json!({ "message": "SRS reset successfully" })),
+        )
+            .into_response(),
+        Ok(false) => (
+            StatusCode::NOT_FOUND,
+            Json(serde_json::json!({ "error": "SRS record not found" })),
+        )
+            .into_response(),
+        Err(e) => (
+            StatusCode::INTERNAL_SERVER_ERROR,
+            Json(serde_json::json!({ "error": e.to_string() })),
+        )
+            .into_response(),
     }
 }

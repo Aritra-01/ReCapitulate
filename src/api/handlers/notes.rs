@@ -1,16 +1,16 @@
 //! Question Note Handlers
 
+use crate::db::DbPool;
+use crate::models::note::{CreateNoteRequest, QuestionNote, UpdateNoteRequest};
+use crate::models::user::Claims;
 use axum::{
-    extract::{State, Extension, Json, Path},
+    extract::{Extension, Json, Path, State},
     http::StatusCode,
     response::IntoResponse,
 };
-use crate::db::DbPool;
-use crate::models::note::{QuestionNote, CreateNoteRequest, UpdateNoteRequest};
-use crate::models::user::Claims;
+use chrono::Utc;
 use std::sync::Arc;
 use ulid::Ulid;
-use chrono::Utc;
 
 /// List notes for a question
 pub async fn list_notes(
@@ -28,7 +28,11 @@ pub async fn list_notes(
 
     match notes {
         Ok(list) => (StatusCode::OK, Json(list)).into_response(),
-        Err(e) => (StatusCode::INTERNAL_SERVER_ERROR, Json(serde_json::json!({ "error": e.to_string() }))).into_response(),
+        Err(e) => (
+            StatusCode::INTERNAL_SERVER_ERROR,
+            Json(serde_json::json!({ "error": e.to_string() })),
+        )
+            .into_response(),
     }
 }
 
@@ -62,7 +66,11 @@ pub async fn create_note(
 
     match result {
         Ok(_) => (StatusCode::CREATED, Json(note)).into_response(),
-        Err(e) => (StatusCode::INTERNAL_SERVER_ERROR, Json(serde_json::json!({ "error": e.to_string() }))).into_response(),
+        Err(e) => (
+            StatusCode::INTERNAL_SERVER_ERROR,
+            Json(serde_json::json!({ "error": e.to_string() })),
+        )
+            .into_response(),
     }
 }
 
@@ -74,7 +82,7 @@ pub async fn update_note(
     Json(req): Json<UpdateNoteRequest>,
 ) -> impl IntoResponse {
     let note = sqlx::query_as::<_, QuestionNote>(
-        "SELECT * FROM question_notes WHERE user_id = $1 AND question_id = $2"
+        "SELECT * FROM question_notes WHERE user_id = $1 AND question_id = $2",
     )
     .bind(&claims.sub)
     .bind(&question_id)
@@ -103,11 +111,23 @@ pub async fn update_note(
 
             match result {
                 Ok(_) => (StatusCode::OK, Json(note)).into_response(),
-                Err(e) => (StatusCode::INTERNAL_SERVER_ERROR, Json(serde_json::json!({ "error": e.to_string() }))).into_response(),
+                Err(e) => (
+                    StatusCode::INTERNAL_SERVER_ERROR,
+                    Json(serde_json::json!({ "error": e.to_string() })),
+                )
+                    .into_response(),
             }
         }
-        Ok(None) => (StatusCode::NOT_FOUND, Json(serde_json::json!({ "error": "Note not found" }))).into_response(),
-        Err(e) => (StatusCode::INTERNAL_SERVER_ERROR, Json(serde_json::json!({ "error": e.to_string() }))).into_response(),
+        Ok(None) => (
+            StatusCode::NOT_FOUND,
+            Json(serde_json::json!({ "error": "Note not found" })),
+        )
+            .into_response(),
+        Err(e) => (
+            StatusCode::INTERNAL_SERVER_ERROR,
+            Json(serde_json::json!({ "error": e.to_string() })),
+        )
+            .into_response(),
     }
 }
 
@@ -117,17 +137,25 @@ pub async fn delete_note(
     Extension(claims): Extension<Claims>,
     Path(question_id): Path<String>,
 ) -> impl IntoResponse {
-    let result = sqlx::query(
-        "DELETE FROM question_notes WHERE user_id = $1 AND question_id = $2"
-    )
-    .bind(&claims.sub)
-    .bind(&question_id)
-    .execute(&*pool)
-    .await;
+    let result = sqlx::query("DELETE FROM question_notes WHERE user_id = $1 AND question_id = $2")
+        .bind(&claims.sub)
+        .bind(&question_id)
+        .execute(&*pool)
+        .await;
 
     match result {
-        Ok(r) if r.rows_affected() > 0 => (StatusCode::NO_CONTENT, Json(serde_json::json!({}))).into_response(),
-        Ok(_) => (StatusCode::NOT_FOUND, Json(serde_json::json!({ "error": "Note not found" }))).into_response(),
-        Err(e) => (StatusCode::INTERNAL_SERVER_ERROR, Json(serde_json::json!({ "error": e.to_string() }))).into_response(),
+        Ok(r) if r.rows_affected() > 0 => {
+            (StatusCode::NO_CONTENT, Json(serde_json::json!({}))).into_response()
+        }
+        Ok(_) => (
+            StatusCode::NOT_FOUND,
+            Json(serde_json::json!({ "error": "Note not found" })),
+        )
+            .into_response(),
+        Err(e) => (
+            StatusCode::INTERNAL_SERVER_ERROR,
+            Json(serde_json::json!({ "error": e.to_string() })),
+        )
+            .into_response(),
     }
 }

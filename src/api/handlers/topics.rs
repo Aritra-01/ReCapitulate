@@ -1,17 +1,17 @@
 //! Topic Handlers
 
+use crate::db::DbPool;
+use crate::models::topic::{CreateTopicRequest, Topic, TopicWithStats, UpdateTopicRequest};
+use crate::models::user::Claims;
 use axum::{
-    extract::{State, Extension, Json, Path, Query},
+    extract::{Extension, Json, Path, Query, State},
     http::StatusCode,
     response::IntoResponse,
 };
-use crate::db::DbPool;
-use crate::models::topic::{Topic, CreateTopicRequest, UpdateTopicRequest, TopicWithStats};
-use crate::models::user::Claims;
-use std::sync::Arc;
-use ulid::Ulid;
 use chrono::Utc;
 use serde::Deserialize;
+use std::sync::Arc;
+use ulid::Ulid;
 
 #[derive(Deserialize)]
 pub struct TopicQuery {
@@ -31,7 +31,7 @@ pub async fn list_topics(
                (SELECT COUNT(*) FROM questions q WHERE q.topic_id = t.id) as question_count
                FROM topics t
                WHERE t.subject_id = $1 AND t.is_active = TRUE
-               ORDER BY t.sort_order"#
+               ORDER BY t.sort_order"#,
         )
         .bind(&subject_id)
         .fetch_all(&*pool)
@@ -39,11 +39,15 @@ pub async fn list_topics(
 
         match topics {
             Ok(list) => (StatusCode::OK, Json(list)).into_response(),
-            Err(e) => (StatusCode::INTERNAL_SERVER_ERROR, Json(serde_json::json!({ "error": e.to_string() }))).into_response(),
+            Err(e) => (
+                StatusCode::INTERNAL_SERVER_ERROR,
+                Json(serde_json::json!({ "error": e.to_string() })),
+            )
+                .into_response(),
         }
     } else {
         let topics = sqlx::query_as::<_, Topic>(
-            "SELECT * FROM topics WHERE subject_id = $1 AND is_active = TRUE ORDER BY sort_order"
+            "SELECT * FROM topics WHERE subject_id = $1 AND is_active = TRUE ORDER BY sort_order",
         )
         .bind(&subject_id)
         .fetch_all(&*pool)
@@ -51,7 +55,11 @@ pub async fn list_topics(
 
         match topics {
             Ok(list) => (StatusCode::OK, Json(list)).into_response(),
-            Err(e) => (StatusCode::INTERNAL_SERVER_ERROR, Json(serde_json::json!({ "error": e.to_string() }))).into_response(),
+            Err(e) => (
+                StatusCode::INTERNAL_SERVER_ERROR,
+                Json(serde_json::json!({ "error": e.to_string() })),
+            )
+                .into_response(),
         }
     }
 }
@@ -62,17 +70,23 @@ pub async fn get_topic(
     Extension(_claims): Extension<Claims>,
     Path(id): Path<String>,
 ) -> impl IntoResponse {
-    let topic = sqlx::query_as::<_, Topic>(
-        "SELECT * FROM topics WHERE id = $1"
-    )
-    .bind(&id)
-    .fetch_optional(&*pool)
-    .await;
+    let topic = sqlx::query_as::<_, Topic>("SELECT * FROM topics WHERE id = $1")
+        .bind(&id)
+        .fetch_optional(&*pool)
+        .await;
 
     match topic {
         Ok(Some(t)) => (StatusCode::OK, Json(t)).into_response(),
-        Ok(None) => (StatusCode::NOT_FOUND, Json(serde_json::json!({ "error": "Topic not found" }))).into_response(),
-        Err(e) => (StatusCode::INTERNAL_SERVER_ERROR, Json(serde_json::json!({ "error": e.to_string() }))).into_response(),
+        Ok(None) => (
+            StatusCode::NOT_FOUND,
+            Json(serde_json::json!({ "error": "Topic not found" })),
+        )
+            .into_response(),
+        Err(e) => (
+            StatusCode::INTERNAL_SERVER_ERROR,
+            Json(serde_json::json!({ "error": e.to_string() })),
+        )
+            .into_response(),
     }
 }
 
@@ -84,8 +98,12 @@ pub async fn create_topic(
     Json(req): Json<CreateTopicRequest>,
 ) -> impl IntoResponse {
     let mut topic = Topic::new(subject_id, req.name, req.slug);
-    if let Some(desc) = req.description { topic.description = Some(desc); }
-    if let Some(order) = req.sort_order { topic.sort_order = order; }
+    if let Some(desc) = req.description {
+        topic.description = Some(desc);
+    }
+    if let Some(order) = req.sort_order {
+        topic.sort_order = order;
+    }
 
     let result = sqlx::query(
         "INSERT INTO topics (id, subject_id, name, slug, description, sort_order, is_active, created_at, updated_at)
@@ -105,7 +123,11 @@ pub async fn create_topic(
 
     match result {
         Ok(_) => (StatusCode::CREATED, Json(topic)).into_response(),
-        Err(e) => (StatusCode::BAD_REQUEST, Json(serde_json::json!({ "error": e.to_string() }))).into_response(),
+        Err(e) => (
+            StatusCode::BAD_REQUEST,
+            Json(serde_json::json!({ "error": e.to_string() })),
+        )
+            .into_response(),
     }
 }
 
@@ -116,19 +138,25 @@ pub async fn update_topic(
     Path(id): Path<String>,
     Json(req): Json<UpdateTopicRequest>,
 ) -> impl IntoResponse {
-    let mut topic = sqlx::query_as::<_, Topic>(
-        "SELECT * FROM topics WHERE id = $1"
-    )
-    .bind(&id)
-    .fetch_optional(&*pool)
-    .await;
+    let mut topic = sqlx::query_as::<_, Topic>("SELECT * FROM topics WHERE id = $1")
+        .bind(&id)
+        .fetch_optional(&*pool)
+        .await;
 
     match topic {
         Ok(Some(mut t)) => {
-            if let Some(name) = req.name { t.name = name; }
-            if let Some(desc) = req.description { t.description = Some(desc); }
-            if let Some(order) = req.sort_order { t.sort_order = order; }
-            if let Some(active) = req.is_active { t.is_active = active; }
+            if let Some(name) = req.name {
+                t.name = name;
+            }
+            if let Some(desc) = req.description {
+                t.description = Some(desc);
+            }
+            if let Some(order) = req.sort_order {
+                t.sort_order = order;
+            }
+            if let Some(active) = req.is_active {
+                t.is_active = active;
+            }
             t.updated_at = Utc::now();
 
             let result = sqlx::query(
@@ -145,11 +173,23 @@ pub async fn update_topic(
 
             match result {
                 Ok(_) => (StatusCode::OK, Json(t)).into_response(),
-                Err(e) => (StatusCode::INTERNAL_SERVER_ERROR, Json(serde_json::json!({ "error": e.to_string() }))).into_response(),
+                Err(e) => (
+                    StatusCode::INTERNAL_SERVER_ERROR,
+                    Json(serde_json::json!({ "error": e.to_string() })),
+                )
+                    .into_response(),
             }
         }
-        Ok(None) => (StatusCode::NOT_FOUND, Json(serde_json::json!({ "error": "Topic not found" }))).into_response(),
-        Err(e) => (StatusCode::INTERNAL_SERVER_ERROR, Json(serde_json::json!({ "error": e.to_string() }))).into_response(),
+        Ok(None) => (
+            StatusCode::NOT_FOUND,
+            Json(serde_json::json!({ "error": "Topic not found" })),
+        )
+            .into_response(),
+        Err(e) => (
+            StatusCode::INTERNAL_SERVER_ERROR,
+            Json(serde_json::json!({ "error": e.to_string() })),
+        )
+            .into_response(),
     }
 }
 
@@ -165,8 +205,18 @@ pub async fn delete_topic(
         .await;
 
     match result {
-        Ok(r) if r.rows_affected() > 0 => (StatusCode::NO_CONTENT, Json(serde_json::json!({}))).into_response(),
-        Ok(_) => (StatusCode::NOT_FOUND, Json(serde_json::json!({ "error": "Topic not found" }))).into_response(),
-        Err(e) => (StatusCode::INTERNAL_SERVER_ERROR, Json(serde_json::json!({ "error": e.to_string() }))).into_response(),
+        Ok(r) if r.rows_affected() > 0 => {
+            (StatusCode::NO_CONTENT, Json(serde_json::json!({}))).into_response()
+        }
+        Ok(_) => (
+            StatusCode::NOT_FOUND,
+            Json(serde_json::json!({ "error": "Topic not found" })),
+        )
+            .into_response(),
+        Err(e) => (
+            StatusCode::INTERNAL_SERVER_ERROR,
+            Json(serde_json::json!({ "error": e.to_string() })),
+        )
+            .into_response(),
     }
 }

@@ -1,11 +1,11 @@
 //! Streak Service
 
 use crate::db::DbPool;
-use crate::models::streak::{UserStreak, StreakInfo};
+use crate::models::streak::{StreakInfo, UserStreak};
 use anyhow::Result;
-use ulid::Ulid;
-use chrono::{Utc, NaiveDate, Duration};
+use chrono::{Duration, NaiveDate, Utc};
 use sqlx::Row;
+use ulid::Ulid;
 
 pub struct StreakService {
     pool: DbPool,
@@ -56,12 +56,11 @@ impl StreakService {
 
     /// Get streak info for user
     pub async fn get_streak_info(&self, user_id: &str) -> Result<StreakInfo> {
-        let streak = sqlx::query_as::<_, UserStreak>(
-            "SELECT * FROM user_streaks WHERE user_id = $1"
-        )
-        .bind(user_id)
-        .fetch_optional(&self.pool)
-        .await?;
+        let streak =
+            sqlx::query_as::<_, UserStreak>("SELECT * FROM user_streaks WHERE user_id = $1")
+                .bind(user_id)
+                .fetch_optional(&self.pool)
+                .await?;
 
         let streak = streak.unwrap_or_else(|| UserStreak::new(user_id.to_string()));
         let today = Utc::now().date_naive();

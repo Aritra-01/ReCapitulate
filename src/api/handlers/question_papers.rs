@@ -1,17 +1,20 @@
 //! Question Paper Handlers
 
+use crate::db::DbPool;
+use crate::models::question_paper::{
+    CreateQuestionPaperRequest, QuestionPaper, QuestionPaperWithDetails, SubjectQuestionCount,
+    UpdateQuestionPaperRequest,
+};
+use crate::models::user::Claims;
 use axum::{
-    extract::{State, Extension, Json, Path, Query},
+    extract::{Extension, Json, Path, Query, State},
     http::StatusCode,
     response::IntoResponse,
 };
-use crate::db::DbPool;
-use crate::models::question_paper::{QuestionPaper, CreateQuestionPaperRequest, UpdateQuestionPaperRequest, QuestionPaperWithDetails, SubjectQuestionCount};
-use crate::models::user::Claims;
-use std::sync::Arc;
-use ulid::Ulid;
 use chrono::Utc;
 use serde::Deserialize;
+use std::sync::Arc;
+use ulid::Ulid;
 
 #[derive(Deserialize)]
 pub struct PaperQuery {
@@ -48,11 +51,15 @@ pub async fn list_papers(
 
         match papers {
             Ok(list) => (StatusCode::OK, Json(list)).into_response(),
-            Err(e) => (StatusCode::INTERNAL_SERVER_ERROR, Json(serde_json::json!({ "error": e.to_string() }))).into_response(),
+            Err(e) => (
+                StatusCode::INTERNAL_SERVER_ERROR,
+                Json(serde_json::json!({ "error": e.to_string() })),
+            )
+                .into_response(),
         }
     } else {
         let papers = sqlx::query_as::<_, QuestionPaper>(
-            "SELECT * FROM question_papers WHERE exam_id = $1 ORDER BY year DESC"
+            "SELECT * FROM question_papers WHERE exam_id = $1 ORDER BY year DESC",
         )
         .bind(&exam_id)
         .fetch_all(&*pool)
@@ -60,7 +67,11 @@ pub async fn list_papers(
 
         match papers {
             Ok(list) => (StatusCode::OK, Json(list)).into_response(),
-            Err(e) => (StatusCode::INTERNAL_SERVER_ERROR, Json(serde_json::json!({ "error": e.to_string() }))).into_response(),
+            Err(e) => (
+                StatusCode::INTERNAL_SERVER_ERROR,
+                Json(serde_json::json!({ "error": e.to_string() })),
+            )
+                .into_response(),
         }
     }
 }
@@ -71,17 +82,23 @@ pub async fn get_paper(
     Extension(_claims): Extension<Claims>,
     Path(id): Path<String>,
 ) -> impl IntoResponse {
-    let paper = sqlx::query_as::<_, QuestionPaper>(
-        "SELECT * FROM question_papers WHERE id = $1"
-    )
-    .bind(&id)
-    .fetch_optional(&*pool)
-    .await;
+    let paper = sqlx::query_as::<_, QuestionPaper>("SELECT * FROM question_papers WHERE id = $1")
+        .bind(&id)
+        .fetch_optional(&*pool)
+        .await;
 
     match paper {
         Ok(Some(p)) => (StatusCode::OK, Json(p)).into_response(),
-        Ok(None) => (StatusCode::NOT_FOUND, Json(serde_json::json!({ "error": "Question paper not found" }))).into_response(),
-        Err(e) => (StatusCode::INTERNAL_SERVER_ERROR, Json(serde_json::json!({ "error": e.to_string() }))).into_response(),
+        Ok(None) => (
+            StatusCode::NOT_FOUND,
+            Json(serde_json::json!({ "error": "Question paper not found" })),
+        )
+            .into_response(),
+        Err(e) => (
+            StatusCode::INTERNAL_SERVER_ERROR,
+            Json(serde_json::json!({ "error": e.to_string() })),
+        )
+            .into_response(),
     }
 }
 
@@ -93,14 +110,30 @@ pub async fn create_paper(
     Json(req): Json<CreateQuestionPaperRequest>,
 ) -> impl IntoResponse {
     let mut paper = QuestionPaper::new(exam_id, req.year, req.total_questions);
-    if let Some(session) = req.session { paper.session = Some(session); }
-    if let Some(code) = req.paper_code { paper.paper_code = Some(code); }
-    if let Some(title) = req.title { paper.title = Some(title); }
-    if let Some(desc) = req.description { paper.description = Some(desc); }
-    if let Some(marks) = req.total_marks { paper.total_marks = Some(marks); }
-    if let Some(duration) = req.duration_minutes { paper.duration_minutes = Some(duration); }
-    if let Some(pdf) = req.pdf_url { paper.pdf_url = Some(pdf); }
-    if let Some(sol) = req.solution_url { paper.solution_url = Some(sol); }
+    if let Some(session) = req.session {
+        paper.session = Some(session);
+    }
+    if let Some(code) = req.paper_code {
+        paper.paper_code = Some(code);
+    }
+    if let Some(title) = req.title {
+        paper.title = Some(title);
+    }
+    if let Some(desc) = req.description {
+        paper.description = Some(desc);
+    }
+    if let Some(marks) = req.total_marks {
+        paper.total_marks = Some(marks);
+    }
+    if let Some(duration) = req.duration_minutes {
+        paper.duration_minutes = Some(duration);
+    }
+    if let Some(pdf) = req.pdf_url {
+        paper.pdf_url = Some(pdf);
+    }
+    if let Some(sol) = req.solution_url {
+        paper.solution_url = Some(sol);
+    }
 
     let result = sqlx::query(
         r#"INSERT INTO question_papers (id, exam_id, year, session, paper_code, title, description, total_questions, total_marks, duration_minutes, pdf_url, solution_url, is_published, created_at, updated_at)
@@ -126,7 +159,11 @@ pub async fn create_paper(
 
     match result {
         Ok(_) => (StatusCode::CREATED, Json(paper)).into_response(),
-        Err(e) => (StatusCode::BAD_REQUEST, Json(serde_json::json!({ "error": e.to_string() }))).into_response(),
+        Err(e) => (
+            StatusCode::BAD_REQUEST,
+            Json(serde_json::json!({ "error": e.to_string() })),
+        )
+            .into_response(),
     }
 }
 
@@ -137,26 +174,47 @@ pub async fn update_paper(
     Path(id): Path<String>,
     Json(req): Json<UpdateQuestionPaperRequest>,
 ) -> impl IntoResponse {
-    let mut paper = sqlx::query_as::<_, QuestionPaper>(
-        "SELECT * FROM question_papers WHERE id = $1"
-    )
-    .bind(&id)
-    .fetch_optional(&*pool)
-    .await;
+    let mut paper =
+        sqlx::query_as::<_, QuestionPaper>("SELECT * FROM question_papers WHERE id = $1")
+            .bind(&id)
+            .fetch_optional(&*pool)
+            .await;
 
     match paper {
         Ok(Some(mut p)) => {
-            if let Some(year) = req.year { p.year = year; }
-            if let Some(session) = req.session { p.session = Some(session); }
-            if let Some(code) = req.paper_code { p.paper_code = Some(code); }
-            if let Some(title) = req.title { p.title = Some(title); }
-            if let Some(desc) = req.description { p.description = Some(desc); }
-            if let Some(total) = req.total_questions { p.total_questions = total; }
-            if let Some(marks) = req.total_marks { p.total_marks = Some(marks); }
-            if let Some(duration) = req.duration_minutes { p.duration_minutes = Some(duration); }
-            if let Some(pdf) = req.pdf_url { p.pdf_url = Some(pdf); }
-            if let Some(sol) = req.solution_url { p.solution_url = Some(sol); }
-            if let Some(published) = req.is_published { p.is_published = published; }
+            if let Some(year) = req.year {
+                p.year = year;
+            }
+            if let Some(session) = req.session {
+                p.session = Some(session);
+            }
+            if let Some(code) = req.paper_code {
+                p.paper_code = Some(code);
+            }
+            if let Some(title) = req.title {
+                p.title = Some(title);
+            }
+            if let Some(desc) = req.description {
+                p.description = Some(desc);
+            }
+            if let Some(total) = req.total_questions {
+                p.total_questions = total;
+            }
+            if let Some(marks) = req.total_marks {
+                p.total_marks = Some(marks);
+            }
+            if let Some(duration) = req.duration_minutes {
+                p.duration_minutes = Some(duration);
+            }
+            if let Some(pdf) = req.pdf_url {
+                p.pdf_url = Some(pdf);
+            }
+            if let Some(sol) = req.solution_url {
+                p.solution_url = Some(sol);
+            }
+            if let Some(published) = req.is_published {
+                p.is_published = published;
+            }
             p.updated_at = Utc::now();
 
             let result = sqlx::query(
@@ -180,11 +238,23 @@ pub async fn update_paper(
 
             match result {
                 Ok(_) => (StatusCode::OK, Json(p)).into_response(),
-                Err(e) => (StatusCode::INTERNAL_SERVER_ERROR, Json(serde_json::json!({ "error": e.to_string() }))).into_response(),
+                Err(e) => (
+                    StatusCode::INTERNAL_SERVER_ERROR,
+                    Json(serde_json::json!({ "error": e.to_string() })),
+                )
+                    .into_response(),
             }
         }
-        Ok(None) => (StatusCode::NOT_FOUND, Json(serde_json::json!({ "error": "Question paper not found" }))).into_response(),
-        Err(e) => (StatusCode::INTERNAL_SERVER_ERROR, Json(serde_json::json!({ "error": e.to_string() }))).into_response(),
+        Ok(None) => (
+            StatusCode::NOT_FOUND,
+            Json(serde_json::json!({ "error": "Question paper not found" })),
+        )
+            .into_response(),
+        Err(e) => (
+            StatusCode::INTERNAL_SERVER_ERROR,
+            Json(serde_json::json!({ "error": e.to_string() })),
+        )
+            .into_response(),
     }
 }
 
@@ -200,8 +270,18 @@ pub async fn delete_paper(
         .await;
 
     match result {
-        Ok(r) if r.rows_affected() > 0 => (StatusCode::NO_CONTENT, Json(serde_json::json!({}))).into_response(),
-        Ok(_) => (StatusCode::NOT_FOUND, Json(serde_json::json!({ "error": "Question paper not found" }))).into_response(),
-        Err(e) => (StatusCode::INTERNAL_SERVER_ERROR, Json(serde_json::json!({ "error": e.to_string() }))).into_response(),
+        Ok(r) if r.rows_affected() > 0 => {
+            (StatusCode::NO_CONTENT, Json(serde_json::json!({}))).into_response()
+        }
+        Ok(_) => (
+            StatusCode::NOT_FOUND,
+            Json(serde_json::json!({ "error": "Question paper not found" })),
+        )
+            .into_response(),
+        Err(e) => (
+            StatusCode::INTERNAL_SERVER_ERROR,
+            Json(serde_json::json!({ "error": e.to_string() })),
+        )
+            .into_response(),
     }
 }

@@ -1,12 +1,12 @@
 //! Progress Handlers
 
+use crate::models::user::Claims;
+use crate::services::progress_service::ProgressService;
 use axum::{
-    extract::{State, Extension, Json},
+    extract::{Extension, Json, State},
     http::StatusCode,
     response::IntoResponse,
 };
-use crate::services::progress_service::ProgressService;
-use crate::models::user::Claims;
 use std::sync::Arc;
 
 /// Get subject progress
@@ -16,7 +16,11 @@ pub async fn get_subject_progress(
 ) -> impl IntoResponse {
     match service.get_subject_progress(&claims.sub).await {
         Ok(progress) => (StatusCode::OK, Json(progress)).into_response(),
-        Err(e) => (StatusCode::INTERNAL_SERVER_ERROR, Json(serde_json::json!({ "error": e.to_string() }))).into_response(),
+        Err(e) => (
+            StatusCode::INTERNAL_SERVER_ERROR,
+            Json(serde_json::json!({ "error": e.to_string() })),
+        )
+            .into_response(),
     }
 }
 
@@ -27,6 +31,10 @@ pub async fn get_exam_progress(
 ) -> impl IntoResponse {
     match service.get_exam_progress(&claims.sub).await {
         Ok(progress) => (StatusCode::OK, Json(progress)).into_response(),
-        Err(e) => (StatusCode::INTERNAL_SERVER_ERROR, Json(serde_json::json!({ "error": e.to_string() }))).into_response(),
+        Err(e) => (
+            StatusCode::INTERNAL_SERVER_ERROR,
+            Json(serde_json::json!({ "error": e.to_string() })),
+        )
+            .into_response(),
     }
 }

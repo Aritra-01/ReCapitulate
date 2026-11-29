@@ -1,12 +1,14 @@
 //! Achievement Service
 
 use crate::db::DbPool;
-use crate::models::achievement::{Achievement, UserAchievement, AchievementCriteria, AchievementWithStatus};
+use crate::models::achievement::{
+    Achievement, AchievementCriteria, AchievementWithStatus, UserAchievement,
+};
 use anyhow::Result;
-use ulid::Ulid;
 use chrono::Utc;
 use sqlx::Row;
 use std::sync::Arc;
+use ulid::Ulid;
 
 pub struct AchievementService {
     pool: DbPool,
@@ -33,8 +35,12 @@ impl AchievementService {
             }
 
             let earned = match achievement.criteria_type {
-                AchievementCriteria::QuestionsAttempted => stats.questions_attempted >= achievement.criteria_value as i64,
-                AchievementCriteria::Streak => stats.current_streak as i64 >= achievement.criteria_value as i64,
+                AchievementCriteria::QuestionsAttempted => {
+                    stats.questions_attempted >= achievement.criteria_value as i64
+                }
+                AchievementCriteria::Streak => {
+                    stats.current_streak as i64 >= achievement.criteria_value as i64
+                }
                 AchievementCriteria::Accuracy => {
                     if stats.questions_attempted >= 50 {
                         stats.accuracy * 100.0 >= achievement.criteria_value as f64
@@ -42,12 +48,24 @@ impl AchievementService {
                         false
                     }
                 }
-                AchievementCriteria::TopicMastery => stats.mastered_topics >= achievement.criteria_value as i64,
-                AchievementCriteria::MockTestScore => stats.best_mock_score >= achievement.criteria_value as f64,
-                AchievementCriteria::QuestionsCorrect => stats.questions_correct >= achievement.criteria_value as i64,
-                AchievementCriteria::PerfectQuiz => stats.perfect_quizzes >= achievement.criteria_value as i64,
-                AchievementCriteria::EarlyBird => stats.early_bird_sessions >= achievement.criteria_value as i64,
-                AchievementCriteria::NightOwl => stats.night_owl_sessions >= achievement.criteria_value as i64,
+                AchievementCriteria::TopicMastery => {
+                    stats.mastered_topics >= achievement.criteria_value as i64
+                }
+                AchievementCriteria::MockTestScore => {
+                    stats.best_mock_score >= achievement.criteria_value as f64
+                }
+                AchievementCriteria::QuestionsCorrect => {
+                    stats.questions_correct >= achievement.criteria_value as i64
+                }
+                AchievementCriteria::PerfectQuiz => {
+                    stats.perfect_quizzes >= achievement.criteria_value as i64
+                }
+                AchievementCriteria::EarlyBird => {
+                    stats.early_bird_sessions >= achievement.criteria_value as i64
+                }
+                AchievementCriteria::NightOwl => {
+                    stats.night_owl_sessions >= achievement.criteria_value as i64
+                }
             };
 
             if earned {
@@ -96,16 +114,15 @@ impl AchievementService {
 
     /// Get user stats for achievement checking
     async fn get_user_stats(&self, user_id: &str) -> Result<UserStats> {
-        let questions_attempted: i64 = sqlx::query_scalar(
-            "SELECT COUNT(*) FROM user_question_attempts WHERE user_id = $1"
-        )
-        .bind(user_id)
-        .fetch_one(&self.pool)
-        .await
-        .unwrap_or(0);
+        let questions_attempted: i64 =
+            sqlx::query_scalar("SELECT COUNT(*) FROM user_question_attempts WHERE user_id = $1")
+                .bind(user_id)
+                .fetch_one(&self.pool)
+                .await
+                .unwrap_or(0);
 
         let questions_correct: i64 = sqlx::query_scalar(
-            "SELECT COUNT(*) FROM user_question_attempts WHERE user_id = $1 AND is_correct = TRUE"
+            "SELECT COUNT(*) FROM user_question_attempts WHERE user_id = $1 AND is_correct = TRUE",
         )
         .bind(user_id)
         .fetch_one(&self.pool)
@@ -118,14 +135,13 @@ impl AchievementService {
             0.0
         };
 
-        let current_streak: i32 = sqlx::query_scalar(
-            "SELECT current_streak FROM user_streaks WHERE user_id = $1"
-        )
-        .bind(user_id)
-        .fetch_optional(&self.pool)
-        .await
-        .unwrap_or(Some(0))
-        .unwrap_or(0);
+        let current_streak: i32 =
+            sqlx::query_scalar("SELECT current_streak FROM user_streaks WHERE user_id = $1")
+                .bind(user_id)
+                .fetch_optional(&self.pool)
+                .await
+                .unwrap_or(Some(0))
+                .unwrap_or(0);
 
         let mastered_topics: i64 = sqlx::query_scalar(
             "SELECT COUNT(*) FROM user_progress WHERE user_id = $1 AND mastery_level >= 0.8 AND topic_id IS NOT NULL"
@@ -187,7 +203,7 @@ impl AchievementService {
 
     async fn get_all_achievements(&self) -> Result<Vec<Achievement>> {
         let achievements = sqlx::query_as::<_, Achievement>(
-            "SELECT * FROM achievements ORDER BY rarity, criteria_value"
+            "SELECT * FROM achievements ORDER BY rarity, criteria_value",
         )
         .fetch_all(&self.pool)
         .await?;
@@ -196,7 +212,7 @@ impl AchievementService {
 
     async fn get_earned_achievement_ids(&self, user_id: &str) -> Result<Vec<String>> {
         let ids = sqlx::query_scalar::<_, String>(
-            "SELECT achievement_id FROM user_achievements WHERE user_id = $1"
+            "SELECT achievement_id FROM user_achievements WHERE user_id = $1",
         )
         .bind(user_id)
         .fetch_all(&self.pool)
@@ -206,7 +222,7 @@ impl AchievementService {
 
     async fn is_earned(&self, user_id: &str, achievement: &Achievement) -> Result<bool> {
         let count: i64 = sqlx::query_scalar(
-            "SELECT COUNT(*) FROM user_achievements WHERE user_id = $1 AND achievement_id = $2"
+            "SELECT COUNT(*) FROM user_achievements WHERE user_id = $1 AND achievement_id = $2",
         )
         .bind(user_id)
         .bind(&achievement.id)
@@ -236,11 +252,17 @@ impl AchievementService {
         Ok(())
     }
 
-    async fn calculate_progress(&self, user_id: &str, achievement: &Achievement) -> Result<(i32, i32)> {
+    async fn calculate_progress(
+        &self,
+        user_id: &str,
+        achievement: &Achievement,
+    ) -> Result<(i32, i32)> {
         let stats = self.get_user_stats(user_id).await?;
 
         let progress = match achievement.criteria_type {
-            AchievementCriteria::QuestionsAttempted => stats.questions_attempted.clamp(0, i32::MAX as i64) as i32,
+            AchievementCriteria::QuestionsAttempted => {
+                stats.questions_attempted.clamp(0, i32::MAX as i64) as i32
+            }
             AchievementCriteria::Streak => stats.current_streak,
             AchievementCriteria::Accuracy => {
                 if stats.questions_attempted >= 50 {
@@ -249,15 +271,30 @@ impl AchievementService {
                     0
                 }
             }
-            AchievementCriteria::TopicMastery => stats.mastered_topics.clamp(0, i32::MAX as i64) as i32,
-            AchievementCriteria::MockTestScore => stats.best_mock_score.clamp(0.0, i32::MAX as f64) as i32,
-            AchievementCriteria::QuestionsCorrect => stats.questions_correct.clamp(0, i32::MAX as i64) as i32,
-            AchievementCriteria::PerfectQuiz => stats.perfect_quizzes.clamp(0, i32::MAX as i64) as i32,
-            AchievementCriteria::EarlyBird => stats.early_bird_sessions.clamp(0, i32::MAX as i64) as i32,
-            AchievementCriteria::NightOwl => stats.night_owl_sessions.clamp(0, i32::MAX as i64) as i32,
+            AchievementCriteria::TopicMastery => {
+                stats.mastered_topics.clamp(0, i32::MAX as i64) as i32
+            }
+            AchievementCriteria::MockTestScore => {
+                stats.best_mock_score.clamp(0.0, i32::MAX as f64) as i32
+            }
+            AchievementCriteria::QuestionsCorrect => {
+                stats.questions_correct.clamp(0, i32::MAX as i64) as i32
+            }
+            AchievementCriteria::PerfectQuiz => {
+                stats.perfect_quizzes.clamp(0, i32::MAX as i64) as i32
+            }
+            AchievementCriteria::EarlyBird => {
+                stats.early_bird_sessions.clamp(0, i32::MAX as i64) as i32
+            }
+            AchievementCriteria::NightOwl => {
+                stats.night_owl_sessions.clamp(0, i32::MAX as i64) as i32
+            }
         };
 
-        Ok((progress.min(achievement.criteria_value), achievement.criteria_value))
+        Ok((
+            progress.min(achievement.criteria_value),
+            achievement.criteria_value,
+        ))
     }
 }
 

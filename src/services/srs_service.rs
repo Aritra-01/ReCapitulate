@@ -1,9 +1,9 @@
 //! Spaced Repetition Service
 
 use crate::db::DbPool;
-use crate::models::srs::{UserQuestionSRS, SRSReviewRequest, SRSReviewResponse, SRSStats};
+use crate::models::srs::{SRSReviewRequest, SRSReviewResponse, SRSStats, UserQuestionSRS};
 use anyhow::Result;
-use chrono::{Utc, Duration};
+use chrono::{Duration, Utc};
 
 #[derive(sqlx::FromRow)]
 struct UserQuestionSRSWithQuestion {
@@ -23,7 +23,12 @@ impl SRSService {
     }
 
     /// Record a review for a question
-    pub async fn record_review(&self, user_id: &str, question_id: &str, quality: i32) -> Result<SRSReviewResponse> {
+    pub async fn record_review(
+        &self,
+        user_id: &str,
+        question_id: &str,
+        quality: i32,
+    ) -> Result<SRSReviewResponse> {
         let mut srs = self.get_or_create(user_id, question_id).await?;
         srs.review(quality);
 
@@ -56,7 +61,7 @@ impl SRSService {
 
         // Get due count
         let due_count: i64 = sqlx::query_scalar(
-            "SELECT COUNT(*) FROM user_question_srs WHERE user_id = $1 AND next_review_date <= $2"
+            "SELECT COUNT(*) FROM user_question_srs WHERE user_id = $1 AND next_review_date <= $2",
         )
         .bind(user_id)
         .bind(Utc::now())
@@ -77,7 +82,7 @@ impl SRSService {
     /// Get or create SRS record
     async fn get_or_create(&self, user_id: &str, question_id: &str) -> Result<UserQuestionSRS> {
         let srs = sqlx::query_as::<_, UserQuestionSRS>(
-            "SELECT * FROM user_question_srs WHERE user_id = $1 AND question_id = $2"
+            "SELECT * FROM user_question_srs WHERE user_id = $1 AND question_id = $2",
         )
         .bind(user_id)
         .bind(question_id)
@@ -87,15 +92,22 @@ impl SRSService {
         if let Some(s) = srs {
             Ok(s)
         } else {
-            Ok(UserQuestionSRS::new(user_id.to_string(), question_id.to_string()))
+            Ok(UserQuestionSRS::new(
+                user_id.to_string(),
+                question_id.to_string(),
+            ))
         }
     }
 
     /// Get questions due for review
-    pub async fn get_due_questions(&self, user_id: &str, limit: i32) -> Result<Vec<SRSReviewResponse>> {
+    pub async fn get_due_questions(
+        &self,
+        user_id: &str,
+        limit: i32,
+    ) -> Result<Vec<SRSReviewResponse>> {
         // Get total due count once (avoids N+1 query)
         let due_count: i64 = sqlx::query_scalar(
-            "SELECT COUNT(*) FROM user_question_srs WHERE user_id = $1 AND next_review_date <= $2"
+            "SELECT COUNT(*) FROM user_question_srs WHERE user_id = $1 AND next_review_date <= $2",
         )
         .bind(user_id)
         .bind(Utc::now())
@@ -109,7 +121,7 @@ impl SRSService {
                JOIN questions q ON q.id = uqs.question_id
                WHERE uqs.user_id = $1 AND uqs.next_review_date <= $2
                ORDER BY uqs.next_review_date ASC
-               LIMIT $3"#
+               LIMIT $3"#,
         )
         .bind(user_id)
         .bind(Utc::now())
@@ -137,7 +149,7 @@ impl SRSService {
     /// Get SRS statistics
     pub async fn get_stats(&self, user_id: &str) -> Result<SRSStats> {
         let due_today: i64 = sqlx::query_scalar(
-            "SELECT COUNT(*) FROM user_question_srs WHERE user_id = $1 AND next_review_date <= $2"
+            "SELECT COUNT(*) FROM user_question_srs WHERE user_id = $1 AND next_review_date <= $2",
         )
         .bind(user_id)
         .bind(Utc::now())
@@ -146,7 +158,7 @@ impl SRSService {
         .unwrap_or(0);
 
         let due_this_week: i64 = sqlx::query_scalar(
-            "SELECT COUNT(*) FROM user_question_srs WHERE user_id = $1 AND next_review_date <= $2"
+            "SELECT COUNT(*) FROM user_question_srs WHERE user_id = $1 AND next_review_date <= $2",
         )
         .bind(user_id)
         .bind(Utc::now() + Duration::days(7))
@@ -155,7 +167,7 @@ impl SRSService {
         .unwrap_or(0);
 
         let total_reviewed: i64 = sqlx::query_scalar(
-            "SELECT COUNT(*) FROM user_question_srs WHERE user_id = $1 AND repetitions > 0"
+            "SELECT COUNT(*) FROM user_question_srs WHERE user_id = $1 AND repetitions > 0",
         )
         .bind(user_id)
         .fetch_one(&self.pool)
@@ -191,13 +203,12 @@ impl SRSService {
 
     /// Reset SRS for a question (e.g., after relearning)
     pub async fn reset_question(&self, user_id: &str, question_id: &str) -> Result<bool> {
-        let result = sqlx::query(
-            "DELETE FROM user_question_srs WHERE user_id = $1 AND question_id = $2"
-        )
-        .bind(user_id)
-        .bind(question_id)
-        .execute(&self.pool)
-        .await?;
+        let result =
+            sqlx::query("DELETE FROM user_question_srs WHERE user_id = $1 AND question_id = $2")
+                .bind(user_id)
+                .bind(question_id)
+                .execute(&self.pool)
+                .await?;
         Ok(result.rows_affected() > 0)
     }
 }

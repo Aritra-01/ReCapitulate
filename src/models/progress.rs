@@ -93,8 +93,10 @@ impl UserProgress {
         }
 
         // Update average time
-        let total_time = self.average_time_seconds.unwrap_or(0.0) * (self.attempted_questions - 1) as f64;
-        self.average_time_seconds = Some((total_time + time_seconds as f64) / self.attempted_questions as f64);
+        let total_time =
+            self.average_time_seconds.unwrap_or(0.0) * (self.attempted_questions - 1) as f64;
+        self.average_time_seconds =
+            Some((total_time + time_seconds as f64) / self.attempted_questions as f64);
 
         self.last_practiced = Some(Utc::now());
         self.updated_at = Utc::now();

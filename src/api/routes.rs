@@ -1,20 +1,23 @@
 //! API Routes
 
-use axum::{
-    routing::{get, post, put, delete},
-    Router,
-    extract::FromRef,
-    middleware,
+use crate::api::middleware::{
+    api_rate_limit_middleware, auth_middleware, auth_rate_limit_middleware,
+    optional_auth_middleware, RateLimiterState,
 };
+use crate::db::DbPool;
+use crate::services::achievement_service::AchievementService;
 use crate::services::auth_service::AuthService;
+use crate::services::progress_service::ProgressService;
 use crate::services::question_service::QuestionService;
 use crate::services::quiz_service::QuizService;
-use crate::services::progress_service::ProgressService;
 use crate::services::srs_service::SRSService;
-use crate::services::achievement_service::AchievementService;
 use crate::services::streak_service::StreakService;
-use crate::api::middleware::{auth_rate_limit_middleware, api_rate_limit_middleware, auth_middleware, optional_auth_middleware, RateLimiterState};
-use crate::db::DbPool;
+use axum::{
+    extract::FromRef,
+    middleware,
+    routing::{delete, get, post, put},
+    Router,
+};
 use std::sync::Arc;
 
 // Implement FromRef for each service so they can be extracted from AppState
@@ -73,19 +76,34 @@ impl FromRef<AppState> for Arc<RateLimiterState> {
 }
 
 // Import handler functions
-use crate::api::handlers::auth::{register, login, verify_email, forgot_password, reset_password, get_profile, update_profile, change_password};
-use crate::api::handlers::subjects::{list_subjects, get_subject, create_subject, update_subject, delete_subject};
-use crate::api::handlers::topics::{list_topics, get_topic, create_topic, update_topic, delete_topic};
-use crate::api::handlers::exams::{list_exams, get_exam, create_exam, update_exam, delete_exam};
-use crate::api::handlers::question_papers::{list_papers, get_paper, create_paper, update_paper, delete_paper};
-use crate::api::handlers::questions::{list_questions, get_random_questions, get_question, create_question, update_question, delete_question};
-use crate::api::handlers::quiz::{start_session, get_session, submit_answer, complete_session, pause_session, resume_session, get_history};
-use crate::api::handlers::progress::{get_subject_progress, get_exam_progress};
-use crate::api::handlers::srs::{get_due_questions, submit_review, get_stats, reset_question};
-use crate::api::handlers::achievements::{get_achievements, check_achievements};
-use crate::api::handlers::streaks::{get_streak, get_leaderboard};
-use crate::api::handlers::bookmarks::{list_bookmarks, create_bookmark, delete_bookmark};
-use crate::api::handlers::notes::{list_notes, create_note, update_note, delete_note};
+use crate::api::handlers::achievements::{check_achievements, get_achievements};
+use crate::api::handlers::auth::{
+    change_password, forgot_password, get_profile, login, register, reset_password, update_profile,
+    verify_email,
+};
+use crate::api::handlers::bookmarks::{create_bookmark, delete_bookmark, list_bookmarks};
+use crate::api::handlers::exams::{create_exam, delete_exam, get_exam, list_exams, update_exam};
+use crate::api::handlers::notes::{create_note, delete_note, list_notes, update_note};
+use crate::api::handlers::progress::{get_exam_progress, get_subject_progress};
+use crate::api::handlers::question_papers::{
+    create_paper, delete_paper, get_paper, list_papers, update_paper,
+};
+use crate::api::handlers::questions::{
+    create_question, delete_question, get_question, get_random_questions, list_questions,
+    update_question,
+};
+use crate::api::handlers::quiz::{
+    complete_session, get_history, get_session, pause_session, resume_session, start_session,
+    submit_answer,
+};
+use crate::api::handlers::srs::{get_due_questions, get_stats, reset_question, submit_review};
+use crate::api::handlers::streaks::{get_leaderboard, get_streak};
+use crate::api::handlers::subjects::{
+    create_subject, delete_subject, get_subject, list_subjects, update_subject,
+};
+use crate::api::handlers::topics::{
+    create_topic, delete_topic, get_topic, list_topics, update_topic,
+};
 
 #[derive(Clone)]
 pub struct AppState {
@@ -117,8 +135,14 @@ pub fn create_router(state: AppState) -> Router {
         .route("/api/questions/random", get(get_random_questions))
         .route("/api/questions/:id", get(get_question))
         .route("/api/streaks/leaderboard", get(get_leaderboard))
-        .layer(middleware::from_fn_with_state(state.rate_limiter.clone(), api_rate_limit_middleware))
-        .layer(middleware::from_fn_with_state(state.auth_service.clone(), optional_auth_middleware));
+        .layer(middleware::from_fn_with_state(
+            state.rate_limiter.clone(),
+            api_rate_limit_middleware,
+        ))
+        .layer(middleware::from_fn_with_state(
+            state.auth_service.clone(),
+            optional_auth_middleware,
+        ));
 
     // Auth routes: login/register with strict rate limit (no auth required)
     let auth_routes = Router::new()
@@ -127,7 +151,10 @@ pub fn create_router(state: AppState) -> Router {
         .route("/api/auth/verify-email", post(verify_email))
         .route("/api/auth/forgot-password", post(forgot_password))
         .route("/api/auth/reset-password", post(reset_password))
-        .layer(middleware::from_fn_with_state(state.rate_limiter.clone(), auth_rate_limit_middleware));
+        .layer(middleware::from_fn_with_state(
+            state.rate_limiter.clone(),
+            auth_rate_limit_middleware,
+        ));
 
     // Protected routes: require authentication + API rate limit
     let protected_routes = Router::new()
@@ -185,8 +212,14 @@ pub fn create_router(state: AppState) -> Router {
         .route("/api/questions/:question_id/notes", post(create_note))
         .route("/api/questions/:question_id/notes", put(update_note))
         .route("/api/questions/:question_id/notes", delete(delete_note))
-        .layer(middleware::from_fn_with_state(state.rate_limiter.clone(), api_rate_limit_middleware))
-        .layer(middleware::from_fn_with_state(state.auth_service.clone(), auth_middleware));
+        .layer(middleware::from_fn_with_state(
+            state.rate_limiter.clone(),
+            api_rate_limit_middleware,
+        ))
+        .layer(middleware::from_fn_with_state(
+            state.auth_service.clone(),
+            auth_middleware,
+        ));
 
     // Merge all routers with shared state
     Router::new()

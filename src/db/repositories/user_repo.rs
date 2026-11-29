@@ -1,12 +1,12 @@
 //! User Repository
 
 use crate::db::DbPool;
-use crate::models::user::{User, UserProfile, CreateUserRequest, UserRole, Claims};
+use crate::models::user::{Claims, CreateUserRequest, User, UserProfile, UserRole};
 use anyhow::Result;
-use sqlx::Row;
-use chrono::{DateTime, Utc};
-use argon2::{Argon2, PasswordHash, PasswordVerifier, PasswordHasher};
 use argon2::password_hash::{rand_core::OsRng, SaltString};
+use argon2::{Argon2, PasswordHash, PasswordHasher, PasswordVerifier};
+use chrono::{DateTime, Utc};
+use sqlx::Row;
 use ulid::Ulid;
 
 /// Hash a password using Argon2
@@ -23,7 +23,9 @@ pub fn hash_password(password: &str) -> Result<String> {
 pub fn verify_password(password: &str, hash: &str) -> Result<bool> {
     let parsed_hash = PasswordHash::new(hash)?;
     let argon2 = Argon2::default();
-    Ok(argon2.verify_password(password.as_bytes(), &parsed_hash).is_ok())
+    Ok(argon2
+        .verify_password(password.as_bytes(), &parsed_hash)
+        .is_ok())
 }
 
 /// Create a new user
@@ -52,41 +54,35 @@ pub async fn create_user(pool: &DbPool, req: CreateUserRequest) -> Result<User> 
 
 /// Find user by email
 pub async fn find_by_email(pool: &DbPool, email: &str) -> Result<Option<User>> {
-    let user = sqlx::query_as::<_, User>(
-        "SELECT * FROM users WHERE email = $1"
-    )
-    .bind(email)
-    .fetch_optional(pool)
-    .await?;
+    let user = sqlx::query_as::<_, User>("SELECT * FROM users WHERE email = $1")
+        .bind(email)
+        .fetch_optional(pool)
+        .await?;
     Ok(user)
 }
 
 /// Find user by ID
 pub async fn find_by_id(pool: &DbPool, id: &str) -> Result<Option<User>> {
-    let user = sqlx::query_as::<_, User>(
-        "SELECT * FROM users WHERE id = $1"
-    )
-    .bind(id)
-    .fetch_optional(pool)
-    .await?;
+    let user = sqlx::query_as::<_, User>("SELECT * FROM users WHERE id = $1")
+        .bind(id)
+        .fetch_optional(pool)
+        .await?;
     Ok(user)
 }
 
 /// Find user by verification token
 pub async fn find_by_verification_token(pool: &DbPool, token: &str) -> Result<Option<User>> {
-    let user = sqlx::query_as::<_, User>(
-        "SELECT * FROM users WHERE verification_token = $1"
-    )
-    .bind(token)
-    .fetch_optional(pool)
-    .await?;
+    let user = sqlx::query_as::<_, User>("SELECT * FROM users WHERE verification_token = $1")
+        .bind(token)
+        .fetch_optional(pool)
+        .await?;
     Ok(user)
 }
 
 /// Find user by password reset token
 pub async fn find_by_reset_token(pool: &DbPool, token: &str) -> Result<Option<User>> {
     let user = sqlx::query_as::<_, User>(
-        "SELECT * FROM users WHERE password_reset_token = $1 AND password_reset_expires > $2"
+        "SELECT * FROM users WHERE password_reset_token = $1 AND password_reset_expires > $2",
     )
     .bind(token)
     .bind(Utc::now())
@@ -96,7 +92,12 @@ pub async fn find_by_reset_token(pool: &DbPool, token: &str) -> Result<Option<Us
 }
 
 /// Update user profile
-pub async fn update_user(pool: &DbPool, id: &str, full_name: Option<String>, avatar_url: Option<String>) -> Result<Option<User>> {
+pub async fn update_user(
+    pool: &DbPool,
+    id: &str,
+    full_name: Option<String>,
+    avatar_url: Option<String>,
+) -> Result<Option<User>> {
     let user = find_by_id(pool, id).await?;
     if let Some(mut user) = user {
         if let Some(name) = full_name {
@@ -108,7 +109,7 @@ pub async fn update_user(pool: &DbPool, id: &str, full_name: Option<String>, ava
         user.updated_at = Utc::now();
 
         sqlx::query(
-            "UPDATE users SET full_name = $1, avatar_url = $2, updated_at = $3 WHERE id = $4"
+            "UPDATE users SET full_name = $1, avatar_url = $2, updated_at = $3 WHERE id = $4",
         )
         .bind(&user.full_name)
         .bind(&user.avatar_url)
@@ -145,7 +146,12 @@ pub async fn verify_email(pool: &DbPool, id: &str) -> Result<bool> {
 }
 
 /// Set password reset token
-pub async fn set_reset_token(pool: &DbPool, id: &str, token: &str, expires: DateTime<Utc>) -> Result<()> {
+pub async fn set_reset_token(
+    pool: &DbPool,
+    id: &str,
+    token: &str,
+    expires: DateTime<Utc>,
+) -> Result<()> {
     sqlx::query(
         "UPDATE users SET password_reset_token = $1, password_reset_expires = $2, updated_at = $3 WHERE id = $4"
     )
@@ -174,7 +180,8 @@ pub async fn reset_password(pool: &DbPool, id: &str, new_password: &str) -> Resu
 
 /// Change password
 pub async fn change_password(pool: &DbPool, id: &str, current: &str, new: &str) -> Result<bool> {
-    let user = find_by_id(pool, id).await?
+    let user = find_by_id(pool, id)
+        .await?
         .ok_or_else(|| anyhow::anyhow!("User not found"))?;
 
     if !verify_password(current, &user.password_hash)? {
