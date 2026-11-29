@@ -190,52 +190,41 @@ pub async fn get_random_questions(
     difficulty: Option<Difficulty>,
     count: i32,
 ) -> Result<Vec<QuestionForQuiz>> {
-    let mut conditions = Vec::new();
-
-    if let Some(sid) = subject_id {
-        conditions.push(format!("subject_id = '{}'", sid));
-    }
-    if let Some(tid) = topic_id {
-        conditions.push(format!("topic_id = '{}'", tid));
-    }
-    if let Some(eid) = exam_id {
-        conditions.push(format!("exam_id = '{}'", eid));
-    }
-    if let Some(diff) = difficulty {
-        conditions.push(format!("difficulty = {}", diff as i32));
-    }
-
-    let where_clause = if conditions.is_empty() {
-        "1=1".to_string()
-    } else {
-        conditions.join(" AND ")
-    };
-
-    let query = format!(
+    let mut query_builder = sqlx::QueryBuilder::new(
         r#"SELECT q.*,
            (SELECT json_group_array(json_object('id', id, 'option_text', option_text, 'sort_order', sort_order))
             FROM question_options WHERE question_id = q.id ORDER BY sort_order) as options_json
            FROM questions q
-           WHERE {}
-           ORDER BY RANDOM() LIMIT ?"#,
-        where_clause
+           WHERE 1=1"#,
     );
 
-    let rows = sqlx::query_as::<_, QuestionWithOptionsJson>(&query)
-        .bind(count)
+    if let Some(sid) = subject_id {
+        query_builder.push(" AND subject_id = ").push_bind(sid);
+    }
+    if let Some(tid) = topic_id {
+        query_builder.push(" AND topic_id = ").push_bind(tid);
+    }
+    if let Some(eid) = exam_id {
+        query_builder.push(" AND exam_id = ").push_bind(eid);
+    }
+    if let Some(diff) = difficulty {
+        query_builder
+            .push(" AND difficulty = ")
+            .push_bind(diff as i32);
+    }
+
+    query_builder
+        .push(" ORDER BY RANDOM() LIMIT ")
+        .push_bind(count);
+
+    let rows = query_builder
+        .build_query_as::<QuestionWithOptionsJson>()
         .fetch_all(pool)
         .await?;
 
     let mut questions = Vec::new();
     for row in rows {
         let question = row.question;
-
-        // Get subject name (currently unused, kept for potential future use)
-        let _subject_name: String = sqlx::query_scalar("SELECT name FROM subjects WHERE id = $1")
-            .bind(&question.subject_id)
-            .fetch_one(pool)
-            .await
-            .unwrap_or_default();
 
         // Parse options
         let options_json: String = row.options_json;

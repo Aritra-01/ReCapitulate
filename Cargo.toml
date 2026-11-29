@@ -24,5 +24,4 @@ ulid = "1.0"
 governor = { version = "0.6", features = ["std", "default"] }
 
 [dev-dependencies]
-reqwest = { version = "0.12", features = ["json", "cookies"] }
 sqlx = { version = "0.7", features = ["runtime-tokio-rustls", "sqlite", "chrono", "uuid", "migrate", "json", "time"] }

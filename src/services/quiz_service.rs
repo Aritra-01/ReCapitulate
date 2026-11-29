@@ -107,7 +107,7 @@ impl QuizService {
         given_answer: Option<String>,
         time_spent: i32,
     ) -> Result<AttemptResult> {
-        // Get question with options
+        // Get question with options (read-only, outside transaction)
         let question = sqlx::query_as::<_, Question>("SELECT * FROM questions WHERE id = $1")
             .bind(question_id)
             .fetch_optional(&self.pool)
@@ -115,7 +115,7 @@ impl QuizService {
 
         let question = question.ok_or_else(|| anyhow::anyhow!("Question not found"))?;
 
-        // Get correct options
+        // Get correct options (read-only, outside transaction)
         let options = sqlx::query_as::<_, QuestionOption>(
             "SELECT * FROM question_options WHERE question_id = $1 AND is_correct = TRUE ORDER BY sort_order"
         )
@@ -139,20 +139,14 @@ impl QuizService {
                 }
             }
             QuestionType::Numerical => {
-                // For numerical, check if answer is within tolerance (simplified)
                 if let Some(answer) = &given_answer {
-                    // Would need expected answer stored - simplified for now
                     !answer.trim().is_empty()
                 } else {
                     false
                 }
             }
-            QuestionType::Subjective => {
-                // Subjective questions need manual grading
-                false
-            }
+            QuestionType::Subjective => false,
             QuestionType::AssertionReason => {
-                // Both assertion and reason need to be correct
                 if let Some(selected) = &selected_options {
                     selected.len() == 2 && selected.iter().all(|s| correct_option_ids.contains(s))
                 } else {
@@ -170,17 +164,19 @@ impl QuizService {
             0.0
         };
 
-        // Record attempt
+        // Record attempt in a transaction with session stats update
+        let mut tx = self.pool.begin().await?;
+
         let mut attempt = UserQuestionAttempt::new(
             user_id.to_string(),
             question_id.to_string(),
             AttemptType::Quiz,
         );
         attempt.session_id = Some(session_id.to_string());
-        if let Some(opts) = selected_options {
+        if let Some(opts) = selected_options.clone() {
             attempt.set_selected_options(opts);
         }
-        attempt.given_answer = given_answer;
+        attempt.given_answer = given_answer.clone();
         attempt.is_correct = Some(is_correct);
         attempt.time_spent_seconds = time_spent;
         attempt.marks_obtained = Some(marks_obtained);
@@ -200,19 +196,46 @@ impl QuizService {
         .bind(attempt.time_spent_seconds)
         .bind(attempt.marks_obtained)
         .bind(attempt.created_at)
-        .execute(&self.pool)
+        .execute(&mut *tx)
         .await?;
 
-        // Update session stats
-        self.update_session_stats(session_id, is_correct, marks_obtained, time_spent)
-            .await?;
+        // Update session stats within same transaction
+        let mut session = self
+            .get_session(session_id)
+            .await?
+            .ok_or_else(|| anyhow::anyhow!("Session not found"))?;
 
-        // Update progress
+        session.attempted_questions += 1;
+        if is_correct {
+            session.correct_answers += 1;
+        } else {
+            session.wrong_answers += 1;
+        }
+        session.obtained_marks += marks_obtained;
+        session.time_spent_seconds += time_spent;
+        session.updated_at = Utc::now();
+
+        sqlx::query(
+            "UPDATE quiz_sessions SET attempted_questions = $1, correct_answers = $2, wrong_answers = $3, obtained_marks = $4, time_spent_seconds = $5, updated_at = $6 WHERE id = $7"
+        )
+        .bind(session.attempted_questions)
+        .bind(session.correct_answers)
+        .bind(session.wrong_answers)
+        .bind(session.obtained_marks)
+        .bind(session.time_spent_seconds)
+        .bind(session.updated_at)
+        .bind(session_id)
+        .execute(&mut *tx)
+        .await?;
+
+        tx.commit().await?;
+
+        // Update progress (service has its own atomic upsert)
         self.progress_service
             .update_on_question_attempt(user_id, &question, is_correct, time_spent)
             .await?;
 
-        // Update SRS
+        // Update SRS (service has its own atomic upsert)
         self.srs_service
             .record_review(user_id, question_id, if is_correct { 5 } else { 2 })
             .await?;
@@ -227,45 +250,6 @@ impl QuizService {
             marks_obtained,
             time_spent_seconds: time_spent,
         })
-    }
-
-    /// Update session statistics
-    async fn update_session_stats(
-        &self,
-        session_id: &str,
-        is_correct: bool,
-        marks: f64,
-        time_spent: i32,
-    ) -> Result<()> {
-        let mut session = self
-            .get_session(session_id)
-            .await?
-            .ok_or_else(|| anyhow::anyhow!("Session not found"))?;
-
-        session.attempted_questions += 1;
-        if is_correct {
-            session.correct_answers += 1;
-        } else {
-            session.wrong_answers += 1;
-        }
-        session.obtained_marks += marks;
-        session.time_spent_seconds += time_spent;
-        session.updated_at = Utc::now();
-
-        sqlx::query(
-            "UPDATE quiz_sessions SET attempted_questions = $1, correct_answers = $2, wrong_answers = $3, obtained_marks = $4, time_spent_seconds = $5, updated_at = $6 WHERE id = $7"
-        )
-        .bind(session.attempted_questions)
-        .bind(session.correct_answers)
-        .bind(session.wrong_answers)
-        .bind(session.obtained_marks)
-        .bind(session.time_spent_seconds)
-        .bind(session.updated_at)
-        .bind(session_id)
-        .execute(&self.pool)
-        .await?;
-
-        Ok(())
     }
 
     /// Complete a quiz session

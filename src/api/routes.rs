@@ -1,8 +1,8 @@
 //! API Routes
 
 use crate::api::middleware::{
-    api_rate_limit_middleware, auth_middleware, auth_rate_limit_middleware,
-    optional_auth_middleware, RateLimiterState,
+    admin_middleware, api_rate_limit_middleware, auth_middleware,
+    auth_rate_limit_middleware, optional_auth_middleware, RateLimiterState,
 };
 use crate::db::DbPool;
 use crate::services::achievement_service::AchievementService;
@@ -156,33 +156,13 @@ pub fn create_router(state: AppState) -> Router {
             auth_rate_limit_middleware,
         ));
 
-    // Protected routes: require authentication + API rate limit
+    // Protected routes: require authentication + API rate limit (user actions)
     let protected_routes = Router::new()
         // User profile
         .route("/api/auth/me", get(get_profile))
         .route("/api/auth/me", put(update_profile))
         .route("/api/auth/change-password", put(change_password))
-        // Subject admin
-        .route("/api/subjects", post(create_subject))
-        .route("/api/subjects/:id", put(update_subject))
-        .route("/api/subjects/:id", delete(delete_subject))
-        // Topic admin
-        .route("/api/subjects/:subject_id/topics", post(create_topic))
-        .route("/api/topics/:id", put(update_topic))
-        .route("/api/topics/:id", delete(delete_topic))
-        // Exam admin
-        .route("/api/exams", post(create_exam))
-        .route("/api/exams/:id", put(update_exam))
-        .route("/api/exams/:id", delete(delete_exam))
-        // Question Paper admin
-        .route("/api/exams/:exam_id/papers", post(create_paper))
-        .route("/api/papers/:id", put(update_paper))
-        .route("/api/papers/:id", delete(delete_paper))
-        // Question admin
-        .route("/api/questions", post(create_question))
-        .route("/api/questions/:id", put(update_question))
-        .route("/api/questions/:id", delete(delete_question))
-        // Quiz
+        // Quiz (user actions)
         .route("/api/quiz/start", post(start_session))
         .route("/api/quiz/:id", get(get_session))
         .route("/api/quiz/:id/answer", post(submit_answer))
@@ -221,11 +201,47 @@ pub fn create_router(state: AppState) -> Router {
             auth_middleware,
         ));
 
+    // Admin routes: require admin role + authentication + API rate limit
+    let admin_routes = Router::new()
+        // Subject admin
+        .route("/api/subjects", post(create_subject))
+        .route("/api/subjects/:id", put(update_subject))
+        .route("/api/subjects/:id", delete(delete_subject))
+        // Topic admin
+        .route("/api/subjects/:subject_id/topics", post(create_topic))
+        .route("/api/topics/:id", put(update_topic))
+        .route("/api/topics/:id", delete(delete_topic))
+        // Exam admin
+        .route("/api/exams", post(create_exam))
+        .route("/api/exams/:id", put(update_exam))
+        .route("/api/exams/:id", delete(delete_exam))
+        // Question Paper admin
+        .route("/api/exams/:exam_id/papers", post(create_paper))
+        .route("/api/papers/:id", put(update_paper))
+        .route("/api/papers/:id", delete(delete_paper))
+        // Question admin
+        .route("/api/questions", post(create_question))
+        .route("/api/questions/:id", put(update_question))
+        .route("/api/questions/:id", delete(delete_question))
+        .layer(middleware::from_fn_with_state(
+            state.rate_limiter.clone(),
+            api_rate_limit_middleware,
+        ))
+        .layer(middleware::from_fn_with_state(
+            state.auth_service.clone(),
+            auth_middleware,
+        ))
+        .layer(middleware::from_fn_with_state(
+            state.auth_service.clone(),
+            admin_middleware,
+        ));
+
     // Merge all routers with shared state
     Router::new()
         .merge(public_routes)
         .merge(auth_routes)
         .merge(protected_routes)
+        .merge(admin_routes)
         .with_state(state)
 }
 
