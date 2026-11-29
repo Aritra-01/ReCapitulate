@@ -27,6 +27,7 @@ anyhow = "1.0"
 ulid = "1.0"
 tokio-cron-scheduler = { version = "0.11", features = ["signal"] }
 lettre = { version = "0.11", features = ["tokio1", "builder", "smtp-transport", "tokio1-native-tls"] }
+governor = { version = "0.6", features = ["std", "default"] }
 
 [dev-dependencies]
 reqwest = { version = "0.12", features = ["json", "cookies"] }

@@ -4,6 +4,7 @@ use axum::{
     routing::{get, post, put, delete},
     Router,
     extract::FromRef,
+    middleware,
 };
 use crate::services::auth_service::AuthService;
 use crate::services::question_service::QuestionService;
@@ -12,6 +13,7 @@ use crate::services::progress_service::ProgressService;
 use crate::services::srs_service::SRSService;
 use crate::services::achievement_service::AchievementService;
 use crate::services::streak_service::StreakService;
+use crate::api::middleware::{auth_rate_limit_middleware, api_rate_limit_middleware, auth_middleware, optional_auth_middleware, RateLimiterState};
 use crate::db::DbPool;
 use std::sync::Arc;
 
@@ -64,6 +66,12 @@ impl FromRef<AppState> for Arc<DbPool> {
     }
 }
 
+impl FromRef<AppState> for Arc<RateLimiterState> {
+    fn from_ref(state: &AppState) -> Self {
+        state.rate_limiter.clone()
+    }
+}
+
 // Import handler functions
 use crate::api::handlers::auth::{register, login, verify_email, forgot_password, reset_password, get_profile, update_profile, change_password};
 use crate::api::handlers::subjects::{list_subjects, get_subject, create_subject, update_subject, delete_subject};
@@ -89,61 +97,65 @@ pub struct AppState {
     pub srs_service: Arc<SRSService>,
     pub achievement_service: Arc<AchievementService>,
     pub streak_service: Arc<StreakService>,
+    pub rate_limiter: Arc<RateLimiterState>,
 }
 
-/// Create the main router
+/// Create the main router with proper middleware layering using nested routers
 pub fn create_router(state: AppState) -> Router {
-    Router::new()
-        // Health check
+    // Public routes: read-only endpoints with optional auth + API rate limit
+    let public_routes = Router::new()
         .route("/health", get(health_check))
+        .route("/api/subjects", get(list_subjects))
+        .route("/api/subjects/:id", get(get_subject))
+        .route("/api/subjects/:subject_id/topics", get(list_topics))
+        .route("/api/topics/:id", get(get_topic))
+        .route("/api/exams", get(list_exams))
+        .route("/api/exams/:id", get(get_exam))
+        .route("/api/exams/:exam_id/papers", get(list_papers))
+        .route("/api/papers/:id", get(get_paper))
+        .route("/api/questions", get(list_questions))
+        .route("/api/questions/random", get(get_random_questions))
+        .route("/api/questions/:id", get(get_question))
+        .route("/api/streaks/leaderboard", get(get_leaderboard))
+        .layer(middleware::from_fn_with_state(state.rate_limiter.clone(), api_rate_limit_middleware))
+        .layer(middleware::from_fn_with_state(state.auth_service.clone(), optional_auth_middleware));
 
-        // Auth routes
+    // Auth routes: login/register with strict rate limit (no auth required)
+    let auth_routes = Router::new()
         .route("/api/auth/register", post(register))
         .route("/api/auth/login", post(login))
         .route("/api/auth/verify-email", post(verify_email))
         .route("/api/auth/forgot-password", post(forgot_password))
         .route("/api/auth/reset-password", post(reset_password))
+        .layer(middleware::from_fn_with_state(state.rate_limiter.clone(), auth_rate_limit_middleware));
+
+    // Protected routes: require authentication + API rate limit
+    let protected_routes = Router::new()
+        // User profile
         .route("/api/auth/me", get(get_profile))
         .route("/api/auth/me", put(update_profile))
         .route("/api/auth/change-password", put(change_password))
-
-        // Subject routes
-        .route("/api/subjects", get(list_subjects))
-        .route("/api/subjects/:id", get(get_subject))
+        // Subject admin
         .route("/api/subjects", post(create_subject))
         .route("/api/subjects/:id", put(update_subject))
         .route("/api/subjects/:id", delete(delete_subject))
-
-        // Topic routes
-        .route("/api/subjects/:subject_id/topics", get(list_topics))
-        .route("/api/topics/:id", get(get_topic))
+        // Topic admin
         .route("/api/subjects/:subject_id/topics", post(create_topic))
         .route("/api/topics/:id", put(update_topic))
         .route("/api/topics/:id", delete(delete_topic))
-
-        // Exam routes
-        .route("/api/exams", get(list_exams))
-        .route("/api/exams/:id", get(get_exam))
+        // Exam admin
         .route("/api/exams", post(create_exam))
         .route("/api/exams/:id", put(update_exam))
         .route("/api/exams/:id", delete(delete_exam))
-
-        // Question Paper routes
-        .route("/api/exams/:exam_id/papers", get(list_papers))
-        .route("/api/papers/:id", get(get_paper))
+        // Question Paper admin
         .route("/api/exams/:exam_id/papers", post(create_paper))
         .route("/api/papers/:id", put(update_paper))
         .route("/api/papers/:id", delete(delete_paper))
-
-        // Question routes
-        .route("/api/questions", get(list_questions))
-        .route("/api/questions/random", get(get_random_questions))
-        .route("/api/questions/:id", get(get_question))
+        // Question admin
         .route("/api/questions", post(create_question))
         .route("/api/questions/:id", put(update_question))
         .route("/api/questions/:id", delete(delete_question))
-
-        // Quiz Session routes
+        // Quiz
         .route("/api/quiz/start", post(start_session))
         .route("/api/quiz/:id", get(get_session))
         .route("/api/quiz/:id/answer", post(submit_answer))
@@ -151,36 +163,36 @@ pub fn create_router(state: AppState) -> Router {
         .route("/api/quiz/:id/pause", post(pause_session))
         .route("/api/quiz/:id/resume", post(resume_session))
         .route("/api/quiz/history", get(get_history))
-
-        // Progress routes
+        // Progress
         .route("/api/progress/subjects", get(get_subject_progress))
         .route("/api/progress/exams", get(get_exam_progress))
-
-        // SRS routes
+        // SRS
         .route("/api/srs/due", get(get_due_questions))
         .route("/api/srs/review", post(submit_review))
         .route("/api/srs/stats", get(get_stats))
         .route("/api/srs/:question_id/reset", delete(reset_question))
-
-        // Achievement routes
+        // Achievements
         .route("/api/achievements", get(get_achievements))
         .route("/api/achievements/check", post(check_achievements))
-
-        // Streak routes
+        // Streaks
         .route("/api/streaks/me", get(get_streak))
-        .route("/api/streaks/leaderboard", get(get_leaderboard))
-
-        // Bookmark routes
+        // Bookmarks
         .route("/api/bookmarks", get(list_bookmarks))
         .route("/api/bookmarks", post(create_bookmark))
         .route("/api/bookmarks/:question_id", delete(delete_bookmark))
-
-        // Note routes
+        // Notes
         .route("/api/questions/:question_id/notes", get(list_notes))
         .route("/api/questions/:question_id/notes", post(create_note))
         .route("/api/questions/:question_id/notes", put(update_note))
         .route("/api/questions/:question_id/notes", delete(delete_note))
+        .layer(middleware::from_fn_with_state(state.rate_limiter.clone(), api_rate_limit_middleware))
+        .layer(middleware::from_fn_with_state(state.auth_service.clone(), auth_middleware));
 
+    // Merge all routers with shared state
+    Router::new()
+        .merge(public_routes)
+        .merge(auth_routes)
+        .merge(protected_routes)
         .with_state(state)
 }
 

@@ -16,17 +16,54 @@ impl StreakService {
         Self { pool }
     }
 
-    /// Record activity for today
+    /// Record activity for today using atomic SQL to avoid race conditions
     pub async fn record_activity(&self, user_id: &str) -> Result<()> {
         let today = Utc::now().date_naive();
-        let mut streak = self.get_or_create(user_id).await?;
-        streak.record_activity(today);
-        self.upsert(&streak).await
+        let yesterday = today - Duration::days(1);
+
+        sqlx::query(
+            r#"INSERT INTO user_streaks (id, user_id, current_streak, longest_streak, last_activity_date, total_active_days, created_at, updated_at)
+               VALUES ($1, $2, 1, 1, $3, 1, $4, $4)
+               ON CONFLICT(user_id) DO UPDATE SET
+                   current_streak = CASE
+                       WHEN excluded.last_activity_date = user_streaks.last_activity_date THEN user_streaks.current_streak
+                       WHEN user_streaks.last_activity_date = $5 THEN user_streaks.current_streak + 1
+                       ELSE 1
+                   END,
+                   longest_streak = GREATEST(user_streaks.longest_streak,
+                       CASE
+                           WHEN excluded.last_activity_date = user_streaks.last_activity_date THEN user_streaks.longest_streak
+                           WHEN user_streaks.last_activity_date = $5 THEN user_streaks.current_streak + 1
+                           ELSE 1
+                       END),
+                   last_activity_date = excluded.last_activity_date,
+                   total_active_days = CASE
+                       WHEN excluded.last_activity_date = user_streaks.last_activity_date THEN user_streaks.total_active_days
+                       ELSE user_streaks.total_active_days + 1
+                   END,
+                   updated_at = excluded.updated_at"#
+        )
+        .bind(Ulid::new().to_string())
+        .bind(user_id)
+        .bind(today)
+        .bind(Utc::now())
+        .bind(yesterday)
+        .execute(&self.pool)
+        .await?;
+
+        Ok(())
     }
 
     /// Get streak info for user
     pub async fn get_streak_info(&self, user_id: &str) -> Result<StreakInfo> {
-        let streak = self.get_or_create(user_id).await?;
+        let streak = sqlx::query_as::<_, UserStreak>(
+            "SELECT * FROM user_streaks WHERE user_id = $1"
+        )
+        .bind(user_id)
+        .fetch_optional(&self.pool)
+        .await?;
+
+        let streak = streak.unwrap_or_else(|| UserStreak::new(user_id.to_string()));
         let today = Utc::now().date_naive();
         let is_active_today = streak.last_activity_date == Some(today);
 
@@ -44,47 +81,6 @@ impl StreakService {
     pub async fn is_active_today(&self, user_id: &str) -> Result<bool> {
         let info = self.get_streak_info(user_id).await?;
         Ok(info.is_active_today)
-    }
-
-    /// Get or create streak record
-    async fn get_or_create(&self, user_id: &str) -> Result<UserStreak> {
-        let streak = sqlx::query_as::<_, UserStreak>(
-            "SELECT * FROM user_streaks WHERE user_id = $1"
-        )
-        .bind(user_id)
-        .fetch_optional(&self.pool)
-        .await?;
-
-        if let Some(s) = streak {
-            Ok(s)
-        } else {
-            Ok(UserStreak::new(user_id.to_string()))
-        }
-    }
-
-    /// Upsert streak
-    async fn upsert(&self, streak: &UserStreak) -> Result<()> {
-        sqlx::query(
-            r#"INSERT INTO user_streaks (id, user_id, current_streak, longest_streak, last_activity_date, total_active_days, created_at, updated_at)
-               VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
-               ON CONFLICT(user_id) DO UPDATE SET
-                   current_streak = excluded.current_streak,
-                   longest_streak = excluded.longest_streak,
-                   last_activity_date = excluded.last_activity_date,
-                   total_active_days = excluded.total_active_days,
-                   updated_at = excluded.updated_at"#
-        )
-        .bind(&streak.id)
-        .bind(&streak.user_id)
-        .bind(streak.current_streak)
-        .bind(streak.longest_streak)
-        .bind(streak.last_activity_date)
-        .bind(streak.total_active_days)
-        .bind(streak.created_at)
-        .bind(streak.updated_at)
-        .execute(&self.pool)
-        .await?;
-        Ok(())
     }
 
     /// Get leaderboard

@@ -136,49 +136,30 @@ pub async fn find_questions(
     limit: i64,
     offset: i64,
 ) -> Result<Vec<Question>> {
-    let mut query = String::from("SELECT * FROM questions WHERE 1=1");
-    let mut params: Vec<Box<dyn sqlx::Encode<'_, sqlx::Sqlite> + Send + Sync>> = Vec::new();
+    let mut query_builder = sqlx::QueryBuilder::new("SELECT * FROM questions WHERE 1=1");
 
     if let Some(sid) = subject_id {
-        query.push_str(" AND subject_id = ?");
-        params.push(Box::new(sid.to_string()));
+        query_builder.push(" AND subject_id = ").push_bind(sid);
     }
     if let Some(tid) = topic_id {
-        query.push_str(" AND topic_id = ?");
-        params.push(Box::new(tid.to_string()));
+        query_builder.push(" AND topic_id = ").push_bind(tid);
     }
     if let Some(eid) = exam_id {
-        query.push_str(" AND exam_id = ?");
-        params.push(Box::new(eid.to_string()));
+        query_builder.push(" AND exam_id = ").push_bind(eid);
     }
     if let Some(diff) = difficulty {
-        query.push_str(" AND difficulty = ?");
-        params.push(Box::new(diff as i32));
+        query_builder.push(" AND difficulty = ").push_bind(diff as i32);
     }
     if let Some(qtype) = question_type {
-        query.push_str(" AND question_type = ?");
-        params.push(Box::new(qtype as i32));
+        query_builder.push(" AND question_type = ").push_bind(qtype as i32);
     }
     if let Some(verified) = is_verified {
-        query.push_str(" AND is_verified = ?");
-        params.push(Box::new(verified));
+        query_builder.push(" AND is_verified = ").push_bind(verified);
     }
 
-    query.push_str(" ORDER BY created_at DESC LIMIT ? OFFSET ?");
-    params.push(Box::new(limit));
-    params.push(Box::new(offset));
+    query_builder.push(" ORDER BY created_at DESC LIMIT ").push_bind(limit).push(" OFFSET ").push_bind(offset);
 
-    // Note: This simplified approach won't work directly with sqlx
-    // In practice, use query_as with bind parameters
-    // This is a placeholder showing the structure
-
-    let questions = sqlx::query_as::<_, Question>(
-        "SELECT * FROM questions WHERE 1=1 ORDER BY created_at DESC LIMIT ? OFFSET ?"
-    )
-    .bind(limit)
-    .bind(offset)
-    .fetch_all(pool)
-    .await?;
+    let questions = query_builder.build_query_as::<Question>().fetch_all(pool).await?;
 
     Ok(questions)
 }
@@ -340,25 +321,19 @@ pub async fn count_questions(
     topic_id: Option<&str>,
     exam_id: Option<&str>,
 ) -> Result<i64> {
-    let mut query = String::from("SELECT COUNT(*) FROM questions WHERE 1=1");
-    let mut bind_count = 0;
+    let mut query_builder = sqlx::QueryBuilder::new("SELECT COUNT(*) FROM questions WHERE 1=1");
 
-    if subject_id.is_some() {
-        query.push_str(" AND subject_id = ?");
-        bind_count += 1;
+    if let Some(sid) = subject_id {
+        query_builder.push(" AND subject_id = ").push_bind(sid);
     }
-    if topic_id.is_some() {
-        query.push_str(" AND topic_id = ?");
-        bind_count += 1;
+    if let Some(tid) = topic_id {
+        query_builder.push(" AND topic_id = ").push_bind(tid);
     }
-    if exam_id.is_some() {
-        query.push_str(" AND exam_id = ?");
-        bind_count += 1;
+    if let Some(eid) = exam_id {
+        query_builder.push(" AND exam_id = ").push_bind(eid);
     }
 
-    // Build query with dynamic binds (simplified)
-    let count: i64 = sqlx::query_scalar("SELECT COUNT(*) FROM questions WHERE 1=1")
-        .fetch_one(pool)
-        .await?;
+    let count: i64 = query_builder.build_query_scalar().fetch_one(pool).await?;
+
     Ok(count)
 }

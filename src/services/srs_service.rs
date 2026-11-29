@@ -93,6 +93,16 @@ impl SRSService {
 
     /// Get questions due for review
     pub async fn get_due_questions(&self, user_id: &str, limit: i32) -> Result<Vec<SRSReviewResponse>> {
+        // Get total due count once (avoids N+1 query)
+        let due_count: i64 = sqlx::query_scalar(
+            "SELECT COUNT(*) FROM user_question_srs WHERE user_id = $1 AND next_review_date <= $2"
+        )
+        .bind(user_id)
+        .bind(Utc::now())
+        .fetch_one(&self.pool)
+        .await
+        .unwrap_or(0);
+
         let rows = sqlx::query_as::<_, UserQuestionSRSWithQuestion>(
             r#"SELECT uqs.*, q.question_text, q.subject_id
                FROM user_question_srs uqs
@@ -110,15 +120,6 @@ impl SRSService {
         let mut results = Vec::new();
         for row in rows {
             let srs = row.srs;
-
-            let due_count: i64 = sqlx::query_scalar(
-                "SELECT COUNT(*) FROM user_question_srs WHERE user_id = $1 AND next_review_date <= $2"
-            )
-            .bind(user_id)
-            .bind(Utc::now())
-            .fetch_one(&self.pool)
-            .await
-            .unwrap_or(0);
 
             results.push(SRSReviewResponse {
                 question_id: srs.question_id,

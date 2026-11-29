@@ -51,85 +51,32 @@ impl ProgressService {
         time_seconds: i32,
     ) -> Result<()> {
         // Update subject progress (subject_id is required, not Option)
-        self.update_subject_progress(user_id, &question.subject_id, is_correct, time_seconds).await?;
+        self.update_progress(user_id, Some(&question.subject_id), None, None, is_correct, time_seconds).await?;
 
         // Update topic progress
         if let Some(topic_id) = question.topic_id.as_deref() {
-            self.update_topic_progress(user_id, topic_id, is_correct, time_seconds).await?;
+            self.update_progress(user_id, None, Some(topic_id), None, is_correct, time_seconds).await?;
         }
 
         // Update exam progress
         if let Some(exam_id) = question.exam_id.as_deref() {
-            self.update_exam_progress(user_id, exam_id, is_correct, time_seconds).await?;
+            self.update_progress(user_id, None, None, Some(exam_id), is_correct, time_seconds).await?;
         }
 
         Ok(())
     }
 
-    async fn update_subject_progress(
+    /// Generic progress update for subject/topic/exam
+    async fn update_progress(
         &self,
         user_id: &str,
-        subject_id: &str,
+        subject_id: Option<&str>,
+        topic_id: Option<&str>,
+        exam_id: Option<&str>,
         is_correct: bool,
         time_seconds: i32,
     ) -> Result<()> {
-        let mut progress = self.get_or_create_progress(user_id, Some(subject_id), None, None).await?;
-
-        progress.total_questions += 1;
-        progress.attempted_questions += 1;
-        if is_correct {
-            progress.correct_questions += 1;
-        }
-
-        if progress.attempted_questions > 0 {
-            progress.mastery_level = progress.correct_questions as f64 / progress.attempted_questions as f64;
-        }
-
-        let total_time = progress.average_time_seconds.unwrap_or(0.0) * (progress.attempted_questions - 1) as f64;
-        progress.average_time_seconds = Some((total_time + time_seconds as f64) / progress.attempted_questions as f64);
-
-        progress.last_practiced = Some(Utc::now());
-        progress.updated_at = Utc::now();
-
-        self.upsert_progress(&progress).await
-    }
-
-    async fn update_topic_progress(
-        &self,
-        user_id: &str,
-        topic_id: &str,
-        is_correct: bool,
-        time_seconds: i32,
-    ) -> Result<()> {
-        let mut progress = self.get_or_create_progress(user_id, None, Some(topic_id), None).await?;
-
-        progress.total_questions += 1;
-        progress.attempted_questions += 1;
-        if is_correct {
-            progress.correct_questions += 1;
-        }
-
-        if progress.attempted_questions > 0 {
-            progress.mastery_level = progress.correct_questions as f64 / progress.attempted_questions as f64;
-        }
-
-        let total_time = progress.average_time_seconds.unwrap_or(0.0) * (progress.attempted_questions - 1) as f64;
-        progress.average_time_seconds = Some((total_time + time_seconds as f64) / progress.attempted_questions as f64);
-
-        progress.last_practiced = Some(Utc::now());
-        progress.updated_at = Utc::now();
-
-        self.upsert_progress(&progress).await
-    }
-
-    async fn update_exam_progress(
-        &self,
-        user_id: &str,
-        exam_id: &str,
-        is_correct: bool,
-        time_seconds: i32,
-    ) -> Result<()> {
-        let mut progress = self.get_or_create_progress(user_id, None, None, Some(exam_id)).await?;
+        let mut progress = self.get_or_create_progress(user_id, subject_id, topic_id, exam_id).await?;
 
         progress.total_questions += 1;
         progress.attempted_questions += 1;
