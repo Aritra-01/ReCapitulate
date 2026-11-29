@@ -44,6 +44,11 @@ jobs:
       - name: Install sqlx-cli
         run: cargo install sqlx-cli --locked
 
+      - name: Create database file and set DATABASE_URL
+        run: |
+          touch database.db
+          echo "DATABASE_URL=sqlite://database.db" >> $GITHUB_ENV
+
       - name: Check formatting
         run: cargo fmt --all -- --check
 
@@ -52,6 +57,9 @@ jobs:
 
       - name: Build
         run: cargo build --release
+
+      - name: Run migrations
+        run: cargo sqlx migrate run
 
       - name: Run tests
         run: cargo test --all
