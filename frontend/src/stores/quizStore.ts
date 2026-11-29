@@ -1,29 +1,34 @@
-import { create } from 'zustand'
-import type { QuizQuestion, QuizSettings, QuizSession } from '@/lib/types'
+import { create } from "zustand";
+import type { QuizQuestion, QuizSettings, QuizSession } from "@/lib/types";
 
 interface QuizState {
-  currentSession: QuizSession | null
-  questions: QuizQuestion[]
-  currentIndex: number
-  settings: QuizSettings
-  isActive: boolean
-  isPaused: boolean
-  timeRemaining: number
-  startTime: number
-  pausedTime: number
+  currentSession: QuizSession | null;
+  questions: QuizQuestion[];
+  currentIndex: number;
+  settings: QuizSettings;
+  isActive: boolean;
+  isPaused: boolean;
+  timeRemaining: number;
+  startTime: number;
+  pausedTime: number;
 
-  setSession: (session: QuizSession) => void
-  setQuestions: (questions: QuizQuestion[]) => void
-  setCurrentIndex: (index: number) => void
-  setSettings: (settings: QuizSettings) => void
-  setIsActive: (active: boolean) => void
-  setIsPaused: (paused: boolean) => void
-  setTimeRemaining: (time: number) => void
-  updateAnswer: (questionId: string, answer: string | string[], isCorrect: boolean, timeSpent: number) => void
-  toggleBookmark: (questionId: string) => void
-  nextQuestion: () => void
-  prevQuestion: () => void
-  reset: () => void
+  setSession: (session: QuizSession) => void;
+  setQuestions: (questions: QuizQuestion[]) => void;
+  setCurrentIndex: (index: number) => void;
+  setSettings: (settings: QuizSettings) => void;
+  setIsActive: (active: boolean) => void;
+  setIsPaused: (paused: boolean) => void;
+  setTimeRemaining: (time: number) => void;
+  updateAnswer: (
+    questionId: string,
+    answer: string | string[],
+    isCorrect: boolean,
+    timeSpent: number,
+  ) => void;
+  toggleBookmark: (questionId: string) => void;
+  nextQuestion: () => void;
+  prevQuestion: () => void;
+  reset: () => void;
 }
 
 const initialSettings: QuizSettings = {
@@ -33,8 +38,8 @@ const initialSettings: QuizSettings = {
   shuffle_options: true,
   show_explanation: true,
   allow_review: true,
-  difficulty: 'mixed',
-}
+  difficulty: "mixed",
+};
 
 export const useQuizStore = create<QuizState>((set) => ({
   currentSession: null,
@@ -76,7 +81,13 @@ export const useQuizStore = create<QuizState>((set) => ({
     set((state) => ({
       questions: state.questions.map((q) =>
         q.question.id === questionId
-          ? { ...q, user_answer: answer, is_correct: isCorrect, is_attempted: true, time_spent_seconds: timeSpent }
+          ? {
+              ...q,
+              user_answer: answer,
+              is_correct: isCorrect,
+              is_attempted: true,
+              time_spent_seconds: timeSpent,
+            }
           : q,
       ),
     })),
@@ -84,13 +95,18 @@ export const useQuizStore = create<QuizState>((set) => ({
   toggleBookmark: (questionId) =>
     set((state) => ({
       questions: state.questions.map((q) =>
-        q.question.id === questionId ? { ...q, is_bookmarked: !q.is_bookmarked } : q,
+        q.question.id === questionId
+          ? { ...q, is_bookmarked: !q.is_bookmarked }
+          : q,
       ),
     })),
 
   nextQuestion: () =>
     set((state) => ({
-      currentIndex: Math.min(state.currentIndex + 1, state.questions.length - 1),
+      currentIndex: Math.min(
+        state.currentIndex + 1,
+        state.questions.length - 1,
+      ),
     })),
 
   prevQuestion: () =>
@@ -109,4 +125,4 @@ export const useQuizStore = create<QuizState>((set) => ({
       startTime: 0,
       pausedTime: 0,
     }),
-}))
+}));

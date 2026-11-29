@@ -1,47 +1,75 @@
-import { useState } from 'react'
-import { Link } from 'react-router-dom'
-import { useExams } from '@/hooks/useExams'
-import { Card, CardHeader, CardTitle, CardContent } from '@/components/ui/Card'
-import { Button } from '@/components/ui/Button'
-import { Badge } from '@/components/ui/Badge'
-import { Input } from '@/components/ui/Input'
-import { Search, ChevronDown, BookOpen, Award, Clock, TrendingUp } from 'lucide-react'
-import { cn } from '@/lib/utils'
+import { useState } from "react";
+import { Link } from "react-router-dom";
+import { useExams } from "@/hooks/useExams";
+import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/Card";
+import { Button } from "@/components/ui/Button";
+import { Badge } from "@/components/ui/Badge";
+import { Input } from "@/components/ui/Input";
+import {
+  Search,
+  ChevronDown,
+  BookOpen,
+  Award,
+  Clock,
+  TrendingUp,
+} from "lucide-react";
+import { cn } from "@/lib/utils";
 
 const examTypes = [
-  { value: '', label: 'All Types' },
-  { value: 'entrance', label: 'Entrance' },
-  { value: 'competitive', label: 'Competitive' },
-  { value: 'university', label: 'University' },
-  { value: 'certification', label: 'Certification' },
-  { value: 'other', label: 'Other' },
-]
+  { value: "", label: "All Types" },
+  { value: "entrance", label: "Entrance" },
+  { value: "competitive", label: "Competitive" },
+  { value: "university", label: "University" },
+  { value: "certification", label: "Certification" },
+  { value: "other", label: "Other" },
+];
 
 export function Exams() {
-  const [search, setSearch] = useState('')
-  const [typeFilter, setTypeFilter] = useState('')
-  const [sortBy, setSortBy] = useState<'name' | 'paper_count' | 'question_count'>('name')
+  const [search, setSearch] = useState("");
+  const [typeFilter, setTypeFilter] = useState("");
+  const [sortBy, setSortBy] = useState<
+    "name" | "paper_count" | "question_count"
+  >("name");
 
-  const { data, isLoading, error, refetch } = useExams({ include_stats: true })
+  const { data, isLoading, error, refetch } = useExams({ include_stats: true });
 
-  const filteredExams = data?.items
-    ?.filter((exam) => {
-      const matchesSearch = exam.name.toLowerCase().includes(search.toLowerCase()) ||
-        exam.full_name?.toLowerCase().includes(search.toLowerCase())
-      const matchesType = !typeFilter || exam.exam_type === typeFilter
-      return matchesSearch && matchesType
-    })
-    .sort((a, b) => {
-      if (sortBy === 'name') return a.name.localeCompare(b.name)
-      if (sortBy === 'paper_count') return (b.paper_count || 0) - (a.paper_count || 0)
-      return (b.question_count || 0) - (a.question_count || 0)
-    }) || []
+  const filteredExams =
+    data?.items
+      ?.filter((exam) => {
+        const matchesSearch =
+          exam.name.toLowerCase().includes(search.toLowerCase()) ||
+          exam.full_name?.toLowerCase().includes(search.toLowerCase());
+        const matchesType = !typeFilter || exam.exam_type === typeFilter;
+        return matchesSearch && matchesType;
+      })
+      .sort((a, b) => {
+        if (sortBy === "name") return a.name.localeCompare(b.name);
+        if (sortBy === "paper_count")
+          return (b.paper_count || 0) - (a.paper_count || 0);
+        return (b.question_count || 0) - (a.question_count || 0);
+      }) || [];
 
   const stats = [
-    { label: 'Total Exams', value: data?.total || 0, icon: BookOpen, color: 'text-primary' },
-    { label: 'Total Papers', value: data?.items.reduce((sum, e) => sum + (e.paper_count || 0), 0) || 0, icon: Award, color: 'text-success' },
-    { label: 'Total Questions', value: data?.items.reduce((sum, e) => sum + (e.question_count || 0), 0) || 0, icon: TrendingUp, color: 'text-warning' },
-  ]
+    {
+      label: "Total Exams",
+      value: data?.total || 0,
+      icon: BookOpen,
+      color: "text-primary",
+    },
+    {
+      label: "Total Papers",
+      value: data?.items.reduce((sum, e) => sum + (e.paper_count || 0), 0) || 0,
+      icon: Award,
+      color: "text-success",
+    },
+    {
+      label: "Total Questions",
+      value:
+        data?.items.reduce((sum, e) => sum + (e.question_count || 0), 0) || 0,
+      icon: TrendingUp,
+      color: "text-warning",
+    },
+  ];
 
   return (
     <div className="space-y-6">
@@ -49,7 +77,9 @@ export function Exams() {
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
         <div>
           <h1 className="text-2xl font-bold">Exams</h1>
-          <p className="text-muted-foreground">Browse and practice previous year questions</p>
+          <p className="text-muted-foreground">
+            Browse and practice previous year questions
+          </p>
         </div>
       </div>
 
@@ -61,9 +91,17 @@ export function Exams() {
               <div className="flex items-center justify-between">
                 <div>
                   <p className="text-sm text-muted-foreground">{stat.label}</p>
-                  <p className="text-3xl font-bold text-foreground">{stat.value.toLocaleString()}</p>
+                  <p className="text-3xl font-bold text-foreground">
+                    {stat.value.toLocaleString()}
+                  </p>
                 </div>
-                <div className={cn('p-3 rounded-xl', `${stat.color}/10`, stat.color)}>
+                <div
+                  className={cn(
+                    "p-3 rounded-xl",
+                    `${stat.color}/10`,
+                    stat.color,
+                  )}
+                >
                   <stat.icon className="h-6 w-6" />
                 </div>
               </div>
@@ -92,7 +130,9 @@ export function Exams() {
                 className="flex h-10 w-[180px] items-center rounded-lg border border-input bg-background px-3 py-2 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
               >
                 {examTypes.map((t) => (
-                  <option key={t.value} value={t.value}>{t.label}</option>
+                  <option key={t.value} value={t.value}>
+                    {t.label}
+                  </option>
                 ))}
               </select>
               <select
@@ -125,8 +165,14 @@ export function Exams() {
       ) : error ? (
         <Card>
           <CardContent className="p-6 text-center">
-            <p className="text-destructive">Failed to load exams. Please try again.</p>
-            <Button variant="outline" onClick={() => refetch()} className="mt-4">
+            <p className="text-destructive">
+              Failed to load exams. Please try again.
+            </p>
+            <Button
+              variant="outline"
+              onClick={() => refetch()}
+              className="mt-4"
+            >
               Retry
             </Button>
           </CardContent>
@@ -136,8 +182,16 @@ export function Exams() {
           <CardContent className="p-12 text-center">
             <BookOpen className="mx-auto h-12 w-12 text-muted-foreground mb-4" />
             <h3 className="text-lg font-medium mb-2">No exams found</h3>
-            <p className="text-muted-foreground mb-4">Try adjusting your search or filters</p>
-            <Button variant="outline" onClick={() => { setSearch(''); setTypeFilter('') }}>
+            <p className="text-muted-foreground mb-4">
+              Try adjusting your search or filters
+            </p>
+            <Button
+              variant="outline"
+              onClick={() => {
+                setSearch("");
+                setTypeFilter("");
+              }}
+            >
               Clear filters
             </Button>
           </CardContent>
@@ -154,17 +208,22 @@ export function Exams() {
                         {exam.name}
                       </CardTitle>
                       {exam.full_name && (
-                        <p className="text-sm text-muted-foreground line-clamp-1 mt-1">{exam.full_name}</p>
+                        <p className="text-sm text-muted-foreground line-clamp-1 mt-1">
+                          {exam.full_name}
+                        </p>
                       )}
                     </div>
                     <Badge variant="secondary" className="flex-shrink-0 mt-0.5">
-                      {exam.exam_type.charAt(0).toUpperCase() + exam.exam_type.slice(1)}
+                      {exam.exam_type.charAt(0).toUpperCase() +
+                        exam.exam_type.slice(1)}
                     </Badge>
                   </div>
                 </CardHeader>
                 <CardContent className="space-y-3">
                   {exam.description && (
-                    <p className="text-sm text-muted-foreground line-clamp-2">{exam.description}</p>
+                    <p className="text-sm text-muted-foreground line-clamp-2">
+                      {exam.description}
+                    </p>
                   )}
                   <div className="flex items-center gap-4 text-xs text-muted-foreground">
                     {(exam.paper_count || 0) > 0 && (
@@ -188,11 +247,16 @@ export function Exams() {
                   )}
                   {exam.negative_marking && (
                     <Badge variant="danger" className="text-xs">
-                      Negative Marking: {exam.negative_marking_ratio ? `${exam.negative_marking_ratio}x` : 'Yes'}
+                      Negative Marking:{" "}
+                      {exam.negative_marking_ratio
+                        ? `${exam.negative_marking_ratio}x`
+                        : "Yes"}
                     </Badge>
                   )}
                   <div className="flex items-center justify-between pt-2 border-t border-border">
-                    <span className="text-sm font-medium text-primary">Start Practicing</span>
+                    <span className="text-sm font-medium text-primary">
+                      Start Practicing
+                    </span>
                     <ChevronDown className="h-4 w-4 text-muted-foreground group-hover:text-primary transition-colors" />
                   </div>
                 </CardContent>
@@ -202,5 +266,5 @@ export function Exams() {
         </div>
       )}
     </div>
-  )
+  );
 }

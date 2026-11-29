@@ -72,8 +72,10 @@ pub async fn admin_middleware(request: Request, next: Next) -> Result<Response, 
 /// Rate limiter state for different endpoint groups
 #[derive(Clone)]
 pub struct RateLimiterState {
-    pub auth_limiter: Arc<RateLimiter<gov::state::NotKeyed, gov::state::InMemoryState, gov::clock::DefaultClock>>,
-    pub api_limiter: Arc<RateLimiter<gov::state::NotKeyed, gov::state::InMemoryState, gov::clock::DefaultClock>>,
+    pub auth_limiter:
+        Arc<RateLimiter<gov::state::NotKeyed, gov::state::InMemoryState, gov::clock::DefaultClock>>,
+    pub api_limiter:
+        Arc<RateLimiter<gov::state::NotKeyed, gov::state::InMemoryState, gov::clock::DefaultClock>>,
 }
 
 impl RateLimiterState {

@@ -1,47 +1,72 @@
-import { useBookmarks, useDeleteBookmark } from '@/hooks/useBookmarks'
-import { Card, CardContent } from '@/components/ui/Card'
-import { Button } from '@/components/ui/Button'
-import { Badge } from '@/components/ui/Badge'
-import { Tabs, TabsList, TabsTrigger } from '@/components/ui/Tabs'
-import { toast } from '@/hooks/useToast'
-import { formatDate } from '@/lib/utils'
+import { useBookmarks, useDeleteBookmark } from "@/hooks/useBookmarks";
+import { Card, CardContent } from "@/components/ui/Card";
+import { Button } from "@/components/ui/Button";
+import { Badge } from "@/components/ui/Badge";
+import { Tabs, TabsList, TabsTrigger } from "@/components/ui/Tabs";
+import { toast } from "@/hooks/useToast";
+import { formatDate } from "@/lib/utils";
 import {
-  Bookmark, X, Clock, BookOpen,
-  RotateCcw, Search, FileText, Award
-} from 'lucide-react'
-import { useState } from 'react'
+  Bookmark,
+  X,
+  Clock,
+  BookOpen,
+  RotateCcw,
+  Search,
+  FileText,
+  Award,
+} from "lucide-react";
+import { useState } from "react";
 
 export function BookmarksPage() {
-  const [activeTab, setActiveTab] = useState<'all' | 'questions' | 'papers'>('questions')
-  const [search, setSearch] = useState('')
-  const [filterSubject, setFilterSubject] = useState('')
+  const [activeTab, setActiveTab] = useState<"all" | "questions" | "papers">(
+    "questions",
+  );
+  const [search, setSearch] = useState("");
+  const [filterSubject, setFilterSubject] = useState("");
 
-  const { data: bookmarks, isLoading, refetch } = useBookmarks({ limit: 100 })
-  const deleteMutation = useDeleteBookmark()
+  const { data: bookmarks, isLoading, refetch } = useBookmarks({ limit: 100 });
+  const deleteMutation = useDeleteBookmark();
 
-  const filteredBookmarks = bookmarks?.items?.filter((b) => {
-    const matchesSearch = !search ||
-      b.question?.question_text?.toLowerCase().includes(search.toLowerCase()) ||
-      b.question?.subject?.name?.toLowerCase().includes(search.toLowerCase())
-    const matchesSubject = !filterSubject || b.question?.subject?.id === filterSubject
-    const matchesTab = activeTab === 'all' ||
-      (activeTab === 'questions' && b.question) ||
-      (activeTab === 'papers' && b.question_paper)
-    return matchesSearch && matchesSubject && matchesTab
-  }) || []
+  const filteredBookmarks =
+    bookmarks?.items?.filter((b) => {
+      const matchesSearch =
+        !search ||
+        b.question?.question_text
+          ?.toLowerCase()
+          .includes(search.toLowerCase()) ||
+        b.question?.subject?.name?.toLowerCase().includes(search.toLowerCase());
+      const matchesSubject =
+        !filterSubject || b.question?.subject?.id === filterSubject;
+      const matchesTab =
+        activeTab === "all" ||
+        (activeTab === "questions" && b.question) ||
+        (activeTab === "papers" && b.question_paper);
+      return matchesSearch && matchesSubject && matchesTab;
+    }) || [];
 
-  const subjects = [...new Set(bookmarks?.items?.map((b) => b.question?.subject).filter(Boolean))]
-    .map((s): { id: string; name: string } => ({ id: s!.id, name: s!.name }))
+  const subjects = [
+    ...new Set(
+      bookmarks?.items?.map((b) => b.question?.subject).filter(Boolean),
+    ),
+  ].map((s): { id: string; name: string } => ({ id: s!.id, name: s!.name }));
 
   const handleDelete = async (id: string) => {
     try {
-      await deleteMutation.mutateAsync(id)
-      refetch()
-      toast({ title: 'Removed', description: 'Bookmark deleted', variant: 'success' })
+      await deleteMutation.mutateAsync(id);
+      refetch();
+      toast({
+        title: "Removed",
+        description: "Bookmark deleted",
+        variant: "success",
+      });
     } catch (error) {
-      toast({ title: 'Error', description: 'Failed to delete bookmark', variant: 'danger' })
+      toast({
+        title: "Error",
+        description: "Failed to delete bookmark",
+        variant: "danger",
+      });
     }
-  }
+  };
 
   if (isLoading) {
     return (
@@ -52,11 +77,13 @@ export function BookmarksPage() {
         </div>
         <div className="space-y-4">
           {[...Array(5)].map((_, i) => (
-            <Card key={i}><CardContent className="p-4 h-24" /></Card>
+            <Card key={i}>
+              <CardContent className="p-4 h-24" />
+            </Card>
           ))}
         </div>
       </div>
-    )
+    );
   }
 
   return (
@@ -66,7 +93,8 @@ export function BookmarksPage() {
         <div>
           <h1 className="text-2xl font-bold">Bookmarks</h1>
           <p className="text-muted-foreground">
-            {bookmarks?.total || 0} saved item{bookmarks?.total !== 1 ? 's' : ''}
+            {bookmarks?.total || 0} saved item
+            {bookmarks?.total !== 1 ? "s" : ""}
           </p>
         </div>
       </div>
@@ -92,10 +120,16 @@ export function BookmarksPage() {
             >
               <option value="">All Subjects</option>
               {subjects.map((s) => (
-                <option key={s.id} value={s.id}>{s.name}</option>
+                <option key={s.id} value={s.id}>
+                  {s.name}
+                </option>
               ))}
             </select>
-            <Tabs value={activeTab} onValueChange={setActiveTab} className="flex-1">
+            <Tabs
+              value={activeTab}
+              onValueChange={setActiveTab}
+              className="flex-1"
+            >
               <TabsList>
                 <TabsTrigger value="all">All</TabsTrigger>
                 <TabsTrigger value="questions">
@@ -119,7 +153,9 @@ export function BookmarksPage() {
             <Bookmark className="mx-auto h-12 w-12 text-muted-foreground mb-4" />
             <h3 className="text-lg font-medium mb-2">No bookmarks found</h3>
             <p className="text-muted-foreground mb-4">
-              {search || filterSubject ? 'Try adjusting your search or filters' : 'Start practicing and bookmark questions you want to review later'}
+              {search || filterSubject
+                ? "Try adjusting your search or filters"
+                : "Start practicing and bookmark questions you want to review later"}
             </p>
             {!search && !filterSubject && (
               <Button asChild>
@@ -131,22 +167,39 @@ export function BookmarksPage() {
       ) : (
         <div className="space-y-3">
           {filteredBookmarks.map((bookmark) => (
-            <Card key={bookmark.id} className="hover:border-primary/50 transition-colors">
+            <Card
+              key={bookmark.id}
+              className="hover:border-primary/50 transition-colors"
+            >
               <CardContent className="p-4 sm:p-6">
                 <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-4">
                   <div className="flex-1 min-w-0">
                     {bookmark.question && (
                       <>
                         <div className="flex items-center gap-2 mb-2">
-                          <Badge variant="secondary">{bookmark.question.question_type?.toUpperCase() || 'MCQ'}</Badge>
-                          <Badge variant={
-                            bookmark.question.difficulty === 'easy' ? 'success' :
-                            bookmark.question.difficulty === 'medium' ? 'warning' : 'danger'
-                          }>
-                            {bookmark.question.difficulty?.charAt(0).toUpperCase() + bookmark.question.difficulty?.slice(1) || 'Medium'}
+                          <Badge variant="secondary">
+                            {bookmark.question.question_type?.toUpperCase() ||
+                              "MCQ"}
+                          </Badge>
+                          <Badge
+                            variant={
+                              bookmark.question.difficulty === "easy"
+                                ? "success"
+                                : bookmark.question.difficulty === "medium"
+                                  ? "warning"
+                                  : "danger"
+                            }
+                          >
+                            {bookmark.question.difficulty
+                              ?.charAt(0)
+                              .toUpperCase() +
+                              bookmark.question.difficulty?.slice(1) ||
+                              "Medium"}
                           </Badge>
                           {bookmark.question.subject && (
-                            <Badge variant="outline">{bookmark.question.subject.name}</Badge>
+                            <Badge variant="outline">
+                              {bookmark.question.subject.name}
+                            </Badge>
                           )}
                         </div>
                         <p className="text-lg font-medium line-clamp-2 mb-2">
@@ -155,7 +208,8 @@ export function BookmarksPage() {
                         <div className="flex flex-wrap items-center gap-4 text-sm text-muted-foreground">
                           <span className="flex items-center gap-1">
                             <Clock className="h-3.5 w-3.5" />
-                            {bookmark.created_at && formatDate(bookmark.created_at)}
+                            {bookmark.created_at &&
+                              formatDate(bookmark.created_at)}
                           </span>
                           {bookmark.question.marks && (
                             <span className="flex items-center gap-1">
@@ -170,11 +224,16 @@ export function BookmarksPage() {
                       <>
                         <div className="flex items-center gap-2 mb-2">
                           <Badge variant="secondary">Question Paper</Badge>
-                          <Badge variant="outline">{bookmark.question_paper.exam?.name || 'Exam'}</Badge>
+                          <Badge variant="outline">
+                            {bookmark.question_paper.exam?.name || "Exam"}
+                          </Badge>
                         </div>
                         <p className="text-lg font-medium mb-2">
-                          {bookmark.question_paper.year} {bookmark.question_paper.session && `- ${bookmark.question_paper.session}`}
-                          {bookmark.question_paper.title && ` — ${bookmark.question_paper.title}`}
+                          {bookmark.question_paper.year}{" "}
+                          {bookmark.question_paper.session &&
+                            `- ${bookmark.question_paper.session}`}
+                          {bookmark.question_paper.title &&
+                            ` — ${bookmark.question_paper.title}`}
                         </p>
                         <div className="flex flex-wrap items-center gap-4 text-sm text-muted-foreground">
                           <span className="flex items-center gap-1">
@@ -189,7 +248,8 @@ export function BookmarksPage() {
                           )}
                           <span className="flex items-center gap-1">
                             <Clock className="h-3.5 w-3.5" />
-                            {bookmark.created_at && formatDate(bookmark.created_at)}
+                            {bookmark.created_at &&
+                              formatDate(bookmark.created_at)}
                           </span>
                         </div>
                       </>
@@ -197,24 +257,20 @@ export function BookmarksPage() {
                   </div>
                   <div className="flex items-center gap-2 flex-shrink-0">
                     {bookmark.question && (
-                      <Button
-                        variant="ghost"
-                        size="sm"
-                        asChild
-                      >
-                        <a href={`/quiz/start?question_id=${bookmark.question.id}&mode=practice`}>
+                      <Button variant="ghost" size="sm" asChild>
+                        <a
+                          href={`/quiz/start?question_id=${bookmark.question.id}&mode=practice`}
+                        >
                           <RotateCcw className="h-4 w-4 mr-1" />
                           Practice
                         </a>
                       </Button>
                     )}
                     {bookmark.question_paper && (
-                      <Button
-                        variant="ghost"
-                        size="sm"
-                        asChild
-                      >
-                        <a href={`/quiz/start?paper_id=${bookmark.question_paper.id}&mode=previous_year`}>
+                      <Button variant="ghost" size="sm" asChild>
+                        <a
+                          href={`/quiz/start?paper_id=${bookmark.question_paper.id}&mode=previous_year`}
+                        >
                           <RotateCcw className="h-4 w-4 mr-1" />
                           Attempt
                         </a>
@@ -236,5 +292,5 @@ export function BookmarksPage() {
         </div>
       )}
     </div>
-  )
+  );
 }

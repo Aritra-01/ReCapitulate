@@ -1,17 +1,17 @@
-import { create } from 'zustand'
-import { persist, createJSONStorage } from 'zustand/middleware'
-import type { User, AuthTokens } from '@/lib/types'
+import { create } from "zustand";
+import { persist, createJSONStorage } from "zustand/middleware";
+import type { User, AuthTokens } from "@/lib/types";
 
 interface AuthState {
-  user: User | null
-  tokens: AuthTokens | null
-  isAuthenticated: boolean
-  isLoading: boolean
-  setAuth: (user: User, tokens: AuthTokens) => void
-  setUser: (user: User | null) => void
-  logout: () => void
-  setLoading: (loading: boolean) => void
-  updateUser: (updates: Partial<User>) => void
+  user: User | null;
+  tokens: AuthTokens | null;
+  isAuthenticated: boolean;
+  isLoading: boolean;
+  setAuth: (user: User, tokens: AuthTokens) => void;
+  setUser: (user: User | null) => void;
+  logout: () => void;
+  setLoading: (loading: boolean) => void;
+  updateUser: (updates: Partial<User>) => void;
 }
 
 export const useAuthStore = create<AuthState>()(
@@ -45,8 +45,7 @@ export const useAuthStore = create<AuthState>()(
           isLoading: false,
         }),
 
-      setLoading: (isLoading) =>
-        set({ isLoading }),
+      setLoading: (isLoading) => set({ isLoading }),
 
       updateUser: (updates) =>
         set((state) => ({
@@ -54,7 +53,7 @@ export const useAuthStore = create<AuthState>()(
         })),
     }),
     {
-      name: 'auth-storage',
+      name: "auth-storage",
       storage: createJSONStorage(() => localStorage),
       partialize: (state) => ({
         user: state.user,
@@ -63,4 +62,4 @@ export const useAuthStore = create<AuthState>()(
       }),
     },
   ),
-)
+);

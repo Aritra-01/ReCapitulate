@@ -1,8 +1,8 @@
 //! Question Service
 
 use crate::db::repositories::question_repo::{
-    count_questions, create_question, delete_question, find_questions,
-    find_with_options, get_random_questions, update_question,
+    count_questions, create_question, delete_question, find_questions, find_with_options,
+    get_random_questions, update_question,
 };
 use crate::db::DbPool;
 use crate::models::question::{

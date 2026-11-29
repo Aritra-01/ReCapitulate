@@ -1,6 +1,9 @@
 //! Auth Handlers
 
-use crate::models::user::{Claims, ChangePasswordRequest, CreateUserRequest, ForgotPasswordRequest, LoginRequest, ResetPasswordRequest, UpdateUserRequest};
+use crate::models::user::{
+    ChangePasswordRequest, Claims, CreateUserRequest, ForgotPasswordRequest, LoginRequest,
+    ResetPasswordRequest, UpdateUserRequest,
+};
 use crate::services::auth_service::AuthService;
 use axum::{
     extract::{Extension, Json, State},

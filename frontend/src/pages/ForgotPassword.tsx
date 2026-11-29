@@ -1,44 +1,61 @@
-import { Link } from 'react-router-dom'
-import { useMutation } from '@tanstack/react-query'
-import { api, handleApiError } from '@/lib/api'
-import { Card, CardHeader, CardTitle, CardDescription, CardContent } from '@/components/ui/Card'
-import { Button } from '@/components/ui/Button'
-import { Input } from '@/components/ui/Input'
-import { Label } from '@/components/ui/Label'
-import { toast } from '@/hooks/useToast'
-import { Mail, ArrowLeft, Loader2, CheckCircle } from 'lucide-react'
-import { useState } from 'react'
-import { Brain } from 'lucide-react'
+import { Link } from "react-router-dom";
+import { useMutation } from "@tanstack/react-query";
+import { api, handleApiError } from "@/lib/api";
+import {
+  Card,
+  CardHeader,
+  CardTitle,
+  CardDescription,
+  CardContent,
+} from "@/components/ui/Card";
+import { Button } from "@/components/ui/Button";
+import { Input } from "@/components/ui/Input";
+import { Label } from "@/components/ui/Label";
+import { toast } from "@/hooks/useToast";
+import { Mail, ArrowLeft, Loader2, CheckCircle } from "lucide-react";
+import { useState } from "react";
+import { Brain } from "lucide-react";
 
 export function ForgotPassword() {
-  const [email, setEmail] = useState('')
-  const [step, setStep] = useState<'request' | 'sent'>('request')
+  const [email, setEmail] = useState("");
+  const [step, setStep] = useState<"request" | "sent">("request");
 
   const requestMutation = useMutation({
     mutationFn: async (email: string) => {
-      const response = await api.post('/auth/forgot-password', { email })
-      return response.data
+      const response = await api.post("/auth/forgot-password", { email });
+      return response.data;
     },
     onSuccess: () => {
-      setStep('sent')
-      toast({ title: 'Email Sent', description: 'Check your inbox for password reset instructions', variant: 'success' })
+      setStep("sent");
+      toast({
+        title: "Email Sent",
+        description: "Check your inbox for password reset instructions",
+        variant: "success",
+      });
     },
     onError: (error) => {
-      toast({ title: 'Error', description: handleApiError(error), variant: 'danger' })
+      toast({
+        title: "Error",
+        description: handleApiError(error),
+        variant: "danger",
+      });
     },
-  })
+  });
 
   const handleSubmit = (e: React.FormEvent) => {
-    e.preventDefault()
-    requestMutation.mutate(email)
-  }
+    e.preventDefault();
+    requestMutation.mutate(email);
+  };
 
   return (
     <div className="min-h-screen flex items-center justify-center p-4 bg-background">
       <div className="w-full max-w-md">
         {/* Logo */}
         <div className="flex justify-center mb-8">
-          <Link to="/" className="flex items-center gap-2 text-2xl font-bold text-primary">
+          <Link
+            to="/"
+            className="flex items-center gap-2 text-2xl font-bold text-primary"
+          >
             <Brain className="h-8 w-8" />
             ReCapitulate
           </Link>
@@ -47,10 +64,12 @@ export function ForgotPassword() {
         <Card>
           <CardHeader className="text-center">
             <CardTitle className="text-2xl">Forgot Password</CardTitle>
-            <CardDescription>Enter your email to receive a password reset link</CardDescription>
+            <CardDescription>
+              Enter your email to receive a password reset link
+            </CardDescription>
           </CardHeader>
           <CardContent className="space-y-4">
-            {step === 'request' ? (
+            {step === "request" ? (
               <form onSubmit={handleSubmit} className="space-y-4">
                 <div className="space-y-1.5">
                   <Label htmlFor="email">Email</Label>
@@ -68,14 +87,18 @@ export function ForgotPassword() {
                     />
                   </div>
                 </div>
-                <Button type="submit" className="w-full" disabled={requestMutation.isPending}>
+                <Button
+                  type="submit"
+                  className="w-full"
+                  disabled={requestMutation.isPending}
+                >
                   {requestMutation.isPending ? (
                     <>
                       <Loader2 className="h-4 w-4 animate-spin mr-2" />
                       Sending...
                     </>
                   ) : (
-                    'Send Reset Link'
+                    "Send Reset Link"
                   )}
                 </Button>
               </form>
@@ -86,11 +109,16 @@ export function ForgotPassword() {
                 </div>
                 <h3 className="text-lg font-medium">Check your email</h3>
                 <p className="text-sm text-muted-foreground">
-                  We've sent password reset instructions to <strong>{email}</strong>
+                  We've sent password reset instructions to{" "}
+                  <strong>{email}</strong>
                 </p>
                 <p className="text-sm text-muted-foreground">
                   Didn't receive it? Check your spam folder or
-                  <Button variant="ghost" size="sm" onClick={() => setStep('request')}>
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    onClick={() => setStep("request")}
+                  >
                     try again
                   </Button>
                 </p>
@@ -106,5 +134,5 @@ export function ForgotPassword() {
         </Card>
       </div>
     </div>
-  )
+  );
 }

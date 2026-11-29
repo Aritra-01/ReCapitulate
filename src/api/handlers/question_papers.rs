@@ -172,11 +172,10 @@ pub async fn update_paper(
     Path(id): Path<String>,
     Json(req): Json<UpdateQuestionPaperRequest>,
 ) -> impl IntoResponse {
-    let paper =
-        sqlx::query_as::<_, QuestionPaper>("SELECT * FROM question_papers WHERE id = $1")
-            .bind(&id)
-            .fetch_optional(&*pool)
-            .await;
+    let paper = sqlx::query_as::<_, QuestionPaper>("SELECT * FROM question_papers WHERE id = $1")
+        .bind(&id)
+        .fetch_optional(&*pool)
+        .await;
 
     match paper {
         Ok(Some(mut p)) => {
