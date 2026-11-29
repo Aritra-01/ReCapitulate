@@ -1,0 +1,24 @@
+services:
+  - type: web
+    name: recapitulate-api
+    env: docker
+    dockerfilePath: ./Dockerfile
+    plan: free
+    region: oregon
+    envVars:
+      - key: DATABASE_URL
+        value: sqlite:///var/lib/recapitulate/pyq_master.db
+      - key: JWT_SECRET
+        generateValue: true
+      - key: JWT_EXPIRY_HOURS
+        value: "24"
+      - key: PORT
+        value: "3000"
+      - key: RUST_LOG
+        value: "info"
+    healthCheckPath: /health
+    autoDeploy: true
+    disk:
+      name: recapitulate-data
+      mountPath: /var/lib/recapitulate
+      sizeGB: 1

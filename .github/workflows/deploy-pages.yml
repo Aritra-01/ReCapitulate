@@ -38,7 +38,9 @@ jobs:
       - name: Build production
         run: npm run build
         env:
-          VITE_API_URL: https://api.example.com/api
+          # REPLACE THIS with your deployed backend URL after deploying to Render/Railway/Fly.io
+          # Example: https://recapitulate-api.onrender.com/api
+          VITE_API_URL: https://recapitulate-api.onrender.com/api
 
       - name: Setup Pages
         uses: actions/configure-pages@v4

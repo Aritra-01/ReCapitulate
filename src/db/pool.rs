@@ -7,7 +7,7 @@ use tracing::info;
 
 pub type DbPool = Pool<Sqlite>;
 
-/// Create and configure the database connection pool
+/// Create and configure the database connection pool (SQLite)
 pub async fn create_pool(database_url: &str, max_connections: u32) -> Result<DbPool> {
     let pool = SqlitePoolOptions::new()
         .max_connections(max_connections)
