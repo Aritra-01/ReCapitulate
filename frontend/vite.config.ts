@@ -9,6 +9,7 @@ export default defineConfig({
       "@": path.resolve(__dirname, "./src"),
     },
   },
+  base: "/ReCapitulate/",
   server: {
     port: 5173,
     proxy: {
