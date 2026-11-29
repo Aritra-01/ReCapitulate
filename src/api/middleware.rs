@@ -54,11 +54,13 @@ pub async fn optional_auth_middleware(
 }
 
 /// Extract claims from request extensions
+#[allow(dead_code)]
 pub fn get_claims(request: &Request) -> Option<&Claims> {
     request.extensions().get::<Claims>()
 }
 
 /// Require admin role
+#[allow(dead_code)]
 pub async fn admin_middleware(request: Request, next: Next) -> Result<Response, StatusCode> {
     let claims = get_claims(&request).ok_or(StatusCode::UNAUTHORIZED)?;
     if claims.role != crate::models::user::UserRole::Admin {
@@ -70,10 +72,8 @@ pub async fn admin_middleware(request: Request, next: Next) -> Result<Response, 
 /// Rate limiter state for different endpoint groups
 #[derive(Clone)]
 pub struct RateLimiterState {
-    pub auth_limiter:
-        Arc<RateLimiter<gov::state::InMemoryState, gov::clock::DefaultClock, gov::state::NotKeyed>>,
-    pub api_limiter:
-        Arc<RateLimiter<gov::state::InMemoryState, gov::clock::DefaultClock, gov::state::NotKeyed>>,
+    pub auth_limiter: Arc<RateLimiter<gov::state::NotKeyed, gov::state::InMemoryState, gov::clock::DefaultClock>>,
+    pub api_limiter: Arc<RateLimiter<gov::state::NotKeyed, gov::state::InMemoryState, gov::clock::DefaultClock>>,
 }
 
 impl RateLimiterState {

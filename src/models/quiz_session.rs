@@ -63,6 +63,7 @@ pub struct CreateQuizSessionRequest {
 }
 
 #[derive(Debug, Deserialize, Validate, Default)]
+#[allow(dead_code)]
 pub struct UpdateQuizSessionRequest {
     pub status: Option<SessionStatus>,
     pub attempted_questions: Option<i32>,

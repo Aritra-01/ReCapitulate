@@ -26,6 +26,7 @@ pub struct QuestionPaper {
 }
 
 #[derive(Debug, Deserialize, Validate)]
+#[allow(dead_code)]
 pub struct CreateQuestionPaperRequest {
     pub exam_id: String,
     #[validate(range(min = 1990, max = 2100))]
@@ -78,12 +79,14 @@ pub struct QuestionPaperWithDetails {
 }
 
 impl QuestionPaperWithDetails {
+    #[allow(dead_code)]
     pub fn subject_breakdown_parsed(&self) -> Vec<SubjectQuestionCount> {
         serde_json::from_str(&self.subject_breakdown).unwrap_or_default()
     }
 }
 
 #[derive(Debug, Serialize, Deserialize)]
+#[allow(dead_code)]
 pub struct SubjectQuestionCount {
     pub subject_id: String,
     pub subject_name: String,

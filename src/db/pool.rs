@@ -58,6 +58,7 @@ pub async fn run_migrations(pool: &DbPool) -> Result<()> {
 }
 
 /// Health check for database connection
+#[allow(dead_code)]
 pub async fn health_check(pool: &DbPool) -> Result<()> {
     sqlx::query("SELECT 1").execute(pool).await?;
     Ok(())

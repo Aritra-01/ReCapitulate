@@ -348,6 +348,7 @@ pub async fn seed_data(pool: &SqlitePool) -> Result<()> {
 }
 
 /// Verify database integrity
+#[allow(dead_code)]
 pub async fn verify_database(pool: &SqlitePool) -> Result<()> {
     // Check critical tables exist
     let tables = vec!["users", "subjects", "exams", "questions", "question_papers"];

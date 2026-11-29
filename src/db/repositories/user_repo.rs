@@ -1,13 +1,11 @@
 //! User Repository
 
 use crate::db::DbPool;
-use crate::models::user::{Claims, CreateUserRequest, User, UserProfile, UserRole};
+use crate::models::user::{CreateUserRequest, User, UserProfile};
 use anyhow::Result;
 use argon2::password_hash::{rand_core::OsRng, SaltString};
 use argon2::{Argon2, PasswordHash, PasswordHasher, PasswordVerifier};
 use chrono::{DateTime, Utc};
-use sqlx::Row;
-use ulid::Ulid;
 
 /// Hash a password using Argon2
 pub fn hash_password(password: &str) -> Result<String> {
@@ -192,6 +190,7 @@ pub async fn change_password(pool: &DbPool, id: &str, current: &str, new: &str) 
 }
 
 /// Get all users (admin)
+#[allow(dead_code)]
 pub async fn list_users(pool: &DbPool, limit: i64, offset: i64) -> Result<Vec<UserProfile>> {
     let users = sqlx::query_as::<_, UserProfile>(
         "SELECT id, email, full_name, avatar_url, role, is_verified, created_at FROM users ORDER BY created_at DESC LIMIT $1 OFFSET $2"
@@ -204,6 +203,7 @@ pub async fn list_users(pool: &DbPool, limit: i64, offset: i64) -> Result<Vec<Us
 }
 
 /// Delete user (admin)
+#[allow(dead_code)]
 pub async fn delete_user(pool: &DbPool, id: &str) -> Result<bool> {
     let result = sqlx::query("DELETE FROM users WHERE id = $1")
         .bind(id)

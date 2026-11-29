@@ -81,6 +81,7 @@ impl UserProgress {
         }
     }
 
+    #[allow(dead_code)]
     pub fn update_on_attempt(&mut self, is_correct: bool, time_seconds: i32) {
         self.attempted_questions += 1;
         if is_correct {

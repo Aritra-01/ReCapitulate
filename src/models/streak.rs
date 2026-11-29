@@ -43,6 +43,7 @@ impl UserStreak {
         }
     }
 
+    #[allow(dead_code)]
     pub fn record_activity(&mut self, date: NaiveDate) {
         let yesterday = date - chrono::Duration::days(1);
 

@@ -7,10 +7,8 @@ use crate::models::question::{
 };
 use crate::models::question_option::QuestionOption;
 use anyhow::Result;
-use chrono::{DateTime, Utc};
+use chrono::Utc;
 use serde::{Deserialize, Serialize};
-use sqlx::Row;
-use ulid::Ulid;
 use validator::Validate;
 
 #[derive(Debug, Serialize, Deserialize, sqlx::FromRow)]
@@ -130,6 +128,7 @@ pub async fn find_with_options(pool: &DbPool, id: &str) -> Result<Option<Questio
 }
 
 /// Find questions with filters and pagination
+#[allow(clippy::too_many_arguments)]
 pub async fn find_questions(
     pool: &DbPool,
     subject_id: Option<&str>,
@@ -231,8 +230,8 @@ pub async fn get_random_questions(
     for row in rows {
         let question = row.question;
 
-        // Get subject name
-        let subject_name: String = sqlx::query_scalar("SELECT name FROM subjects WHERE id = $1")
+        // Get subject name (currently unused, kept for potential future use)
+        let _subject_name: String = sqlx::query_scalar("SELECT name FROM subjects WHERE id = $1")
             .bind(&question.subject_id)
             .fetch_one(pool)
             .await

@@ -18,6 +18,7 @@ pub struct QuestionNote {
 }
 
 #[derive(Debug, Deserialize, Validate)]
+#[allow(dead_code)]
 pub struct CreateNoteRequest {
     pub question_id: String,
     #[validate(length(min = 1))]

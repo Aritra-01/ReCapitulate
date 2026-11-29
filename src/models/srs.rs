@@ -87,8 +87,7 @@ impl UserQuestionSRS {
         }
 
         // Update easiness factor
-        self.easiness_factor = self.easiness_factor
-            + (0.1 - (5 - quality) as f64 * (0.08 + (5 - quality) as f64 * 0.02));
+        self.easiness_factor += 0.1 - (5 - quality) as f64 * (0.08 + (5 - quality) as f64 * 0.02);
 
         if self.easiness_factor < 1.3 {
             self.easiness_factor = 1.3;

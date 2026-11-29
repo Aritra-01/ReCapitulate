@@ -28,6 +28,7 @@ pub struct CreateQuestionOptionRequest {
 }
 
 #[derive(Debug, Deserialize, Validate, Default)]
+#[allow(dead_code)]
 pub struct UpdateQuestionOptionRequest {
     #[validate(length(min = 1))]
     pub option_text: Option<String>,

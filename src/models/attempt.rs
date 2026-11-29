@@ -31,6 +31,7 @@ pub struct UserQuestionAttempt {
 }
 
 #[derive(Debug, Deserialize, Validate)]
+#[allow(dead_code)]
 pub struct CreateAttemptRequest {
     pub question_id: String,
     pub attempt_type: AttemptType,
@@ -68,6 +69,7 @@ impl UserQuestionAttempt {
         }
     }
 
+    #[allow(dead_code)]
     pub fn selected_options_vec(&self) -> Vec<String> {
         self.selected_options
             .as_ref()

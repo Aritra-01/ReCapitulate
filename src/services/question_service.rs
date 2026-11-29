@@ -1,7 +1,7 @@
 //! Question Service
 
 use crate::db::repositories::question_repo::{
-    count_questions, create_question, delete_question, find_by_id, find_questions,
+    count_questions, create_question, delete_question, find_questions,
     find_with_options, get_random_questions, update_question,
 };
 use crate::db::DbPool;
@@ -11,8 +11,6 @@ use crate::models::question::{
 };
 use crate::models::question_option::{CreateQuestionOptionRequest, QuestionOption};
 use anyhow::Result;
-use chrono::Utc;
-use ulid::Ulid;
 
 pub struct QuestionService {
     pool: DbPool,
@@ -65,6 +63,7 @@ impl QuestionService {
     }
 
     /// Get questions with filters
+    #[allow(clippy::too_many_arguments)]
     pub async fn get_questions(
         &self,
         subject_id: Option<&str>,

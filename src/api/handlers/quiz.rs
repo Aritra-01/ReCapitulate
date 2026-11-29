@@ -1,6 +1,6 @@
 //! Quiz Handlers
 
-use crate::models::quiz_session::{CreateQuizSessionRequest, SessionType};
+use crate::models::quiz_session::CreateQuizSessionRequest;
 use crate::models::user::Claims;
 use crate::services::quiz_service::QuizService;
 use axum::{
@@ -8,7 +8,7 @@ use axum::{
     http::StatusCode,
     response::IntoResponse,
 };
-use serde::{Deserialize, Serialize};
+use serde::Deserialize;
 use std::sync::Arc;
 
 #[derive(Deserialize)]

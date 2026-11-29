@@ -6,8 +6,6 @@ use crate::models::achievement::{
 };
 use anyhow::Result;
 use chrono::Utc;
-use sqlx::Row;
-use std::sync::Arc;
 use ulid::Ulid;
 
 pub struct AchievementService {

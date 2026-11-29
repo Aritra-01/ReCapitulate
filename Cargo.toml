@@ -7,17 +7,13 @@ description = "Previous Year Questions Master - Exam Preparation Platform"
 [dependencies]
 axum = { version = "0.7", features = ["macros", "multipart", "ws"] }
 tokio = { version = "1.38", features = ["full", "macros"] }
-tower = { version = "0.4", features = ["limit", "timeout"] }
-tower-http = { version = "0.5", features = ["cors", "trace", "fs", "compression-br"] }
 sqlx = { version = "0.7", features = ["runtime-tokio-rustls", "sqlite", "chrono", "uuid", "migrate", "json"] }
 serde = { version = "1.0", features = ["derive"] }
 serde_json = "1.0"
-serde_with = "3.6"
 jsonwebtoken = "9.3"
 argon2 = { version = "0.5", features = ["std"] }
 uuid = { version = "1.7", features = ["v4", "serde"] }
 chrono = { version = "0.4", features = ["serde"] }
-config = { version = "0.14", features = ["toml"] }
 dotenvy = "0.15"
 validator = { version = "0.16", features = ["derive"] }
 thiserror = "1.0"
@@ -25,8 +21,6 @@ tracing = "0.1"
 tracing-subscriber = { version = "0.3", features = ["env-filter", "json"] }
 anyhow = "1.0"
 ulid = "1.0"
-tokio-cron-scheduler = { version = "0.11", features = ["signal"] }
-lettre = { version = "0.11", features = ["tokio1", "builder", "smtp-transport", "tokio1-native-tls"] }
 governor = { version = "0.6", features = ["std", "default"] }
 
 [dev-dependencies]

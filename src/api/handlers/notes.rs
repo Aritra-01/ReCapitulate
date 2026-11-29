@@ -10,7 +10,6 @@ use axum::{
 };
 use chrono::Utc;
 use std::sync::Arc;
-use ulid::Ulid;
 
 /// List notes for a question
 pub async fn list_notes(

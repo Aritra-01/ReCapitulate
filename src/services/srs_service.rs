@@ -1,7 +1,7 @@
 //! Spaced Repetition Service
 
 use crate::db::DbPool;
-use crate::models::srs::{SRSReviewRequest, SRSReviewResponse, SRSStats, UserQuestionSRS};
+use crate::models::srs::{SRSReviewResponse, SRSStats, UserQuestionSRS};
 use anyhow::Result;
 use chrono::{Duration, Utc};
 
@@ -9,8 +9,8 @@ use chrono::{Duration, Utc};
 struct UserQuestionSRSWithQuestion {
     #[sqlx(flatten)]
     srs: UserQuestionSRS,
-    question_text: String,
-    subject_id: String,
+    _question_text: String,
+    _subject_id: String,
 }
 
 pub struct SRSService {

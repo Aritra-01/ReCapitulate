@@ -3,7 +3,7 @@
 use crate::db::DbPool;
 use crate::models::streak::{StreakInfo, UserStreak};
 use anyhow::Result;
-use chrono::{Duration, NaiveDate, Utc};
+use chrono::{Duration, Utc};
 use sqlx::Row;
 use ulid::Ulid;
 

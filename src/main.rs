@@ -11,6 +11,7 @@ mod models;
 mod services;
 
 use api::{create_router, AppState};
+use api::middleware::RateLimiterState;
 use db::{create_pool, run_migrations, seed_data};
 use services::{
     AchievementService, AuthService, ProgressService, QuestionService, QuizService, SRSService,
@@ -65,6 +66,8 @@ async fn main() -> anyhow::Result<()> {
         achievement_service.clone(),
     ));
 
+    let rate_limiter = Arc::new(RateLimiterState::new());
+
     let state = AppState {
         pool: Arc::new(pool.clone()),
         auth_service,
@@ -74,6 +77,7 @@ async fn main() -> anyhow::Result<()> {
         srs_service,
         achievement_service,
         streak_service,
+        rate_limiter,
     };
 
     let app = create_router(state);

@@ -1,25 +1,19 @@
 //! Quiz Service
 
 use crate::db::DbPool;
-use crate::models::attempt::{
-    AttemptResult, AttemptType, CreateAttemptRequest, UserQuestionAttempt,
-};
-use crate::models::progress::UserProgress;
-use crate::models::question::{Question, QuestionForQuiz, QuestionType};
+use crate::models::attempt::{AttemptResult, AttemptType, UserQuestionAttempt};
+use crate::models::question::{Question, QuestionType};
 use crate::models::question_option::QuestionOption;
 use crate::models::quiz_session::{
     CreateQuizSessionRequest, QuestionResult, QuizSession, QuizSessionResult, SessionStatus,
-    SessionType, UpdateQuizSessionRequest,
 };
 use crate::services::achievement_service::AchievementService;
 use crate::services::progress_service::ProgressService;
 use crate::services::srs_service::SRSService;
 use crate::services::streak_service::StreakService;
 use anyhow::Result;
-use chrono::{Duration, NaiveDate, Utc};
-use sqlx::Row;
+use chrono::Utc;
 use std::sync::Arc;
-use ulid::Ulid;
 
 #[derive(sqlx::FromRow)]
 struct UserQuestionAttemptWithQuestion {
@@ -27,8 +21,8 @@ struct UserQuestionAttemptWithQuestion {
     attempt: UserQuestionAttempt,
     question_text: String,
     explanation: Option<String>,
-    marks: f64,
-    negative_marks: f64,
+    _marks: f64,
+    _negative_marks: f64,
 }
 
 pub struct QuizService {
@@ -312,7 +306,7 @@ impl QuizService {
             let attempt = row.attempt;
             let question_text = row.question_text;
             let explanation = row.explanation;
-            let marks = row.marks;
+            let _marks = row._marks;
 
             // Get correct options
             let correct_options = sqlx::query_scalar::<_, String>(
@@ -325,7 +319,7 @@ impl QuizService {
             question_results.push(QuestionResult {
                 question_id: attempt.question_id,
                 question_text,
-                user_answer: attempt.given_answer.or_else(|| attempt.selected_options),
+                user_answer: attempt.given_answer.or(attempt.selected_options),
                 correct_answer: correct_options.join(", "),
                 is_correct: attempt.is_correct.unwrap_or(false),
                 marks_obtained: attempt.marks_obtained.unwrap_or(0.0),

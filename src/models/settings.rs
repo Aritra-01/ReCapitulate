@@ -7,6 +7,7 @@ use ulid::Ulid;
 use validator::Validate;
 
 #[derive(Debug, Clone, Serialize, Deserialize, FromRow)]
+#[allow(dead_code)]
 pub struct UserSettings {
     pub id: String,
     pub user_id: String,
@@ -24,6 +25,7 @@ pub struct UserSettings {
 }
 
 #[derive(Debug, Deserialize, Validate, Default)]
+#[allow(dead_code)]
 pub struct UpdateSettingsRequest {
     #[validate(length(min = 1))]
     pub theme: Option<String>,
@@ -40,6 +42,7 @@ pub struct UpdateSettingsRequest {
 }
 
 impl UserSettings {
+    #[allow(dead_code)]
     pub fn new(user_id: String) -> Self {
         let now = Utc::now();
         let id = Ulid::new().to_string();

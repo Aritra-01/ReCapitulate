@@ -8,9 +8,7 @@ use axum::{
     http::StatusCode,
     response::IntoResponse,
 };
-use chrono::Utc;
 use std::sync::Arc;
-use ulid::Ulid;
 
 /// List user's bookmarks
 pub async fn list_bookmarks(
@@ -41,7 +39,7 @@ pub async fn create_bookmark(
     Json(req): Json<CreateBookmarkRequest>,
 ) -> impl IntoResponse {
     let bookmark = Bookmark::new(claims.sub.clone(), req.question_id);
-    if let Some(note) = req.note {
+    if let Some(_note) = req.note {
         // Note: Bookmark model doesn't have note field in the simplified version
     }
 

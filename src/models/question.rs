@@ -1,6 +1,6 @@
 //! Question models
 
-use crate::models::QuestionOption;
+use crate::models::question_option::QuestionOption;
 use chrono::{DateTime, Utc};
 use serde::{Deserialize, Serialize};
 use sqlx::FromRow;

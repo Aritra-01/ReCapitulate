@@ -5,9 +5,6 @@ use crate::models::progress::{ExamProgress, SubjectProgress, TopicProgress, User
 use crate::models::question::Question;
 use anyhow::Result;
 use chrono::Utc;
-use sqlx::Row;
-use std::sync::Arc;
-use ulid::Ulid;
 
 #[derive(sqlx::FromRow)]
 struct UserProgressWithSubject {

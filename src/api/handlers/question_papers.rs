@@ -2,8 +2,7 @@
 
 use crate::db::DbPool;
 use crate::models::question_paper::{
-    CreateQuestionPaperRequest, QuestionPaper, QuestionPaperWithDetails, SubjectQuestionCount,
-    UpdateQuestionPaperRequest,
+    CreateQuestionPaperRequest, QuestionPaper, QuestionPaperWithDetails, UpdateQuestionPaperRequest,
 };
 use crate::models::user::Claims;
 use axum::{
@@ -14,7 +13,6 @@ use axum::{
 use chrono::Utc;
 use serde::Deserialize;
 use std::sync::Arc;
-use ulid::Ulid;
 
 #[derive(Deserialize)]
 pub struct PaperQuery {
@@ -174,7 +172,7 @@ pub async fn update_paper(
     Path(id): Path<String>,
     Json(req): Json<UpdateQuestionPaperRequest>,
 ) -> impl IntoResponse {
-    let mut paper =
+    let paper =
         sqlx::query_as::<_, QuestionPaper>("SELECT * FROM question_papers WHERE id = $1")
             .bind(&id)
             .fetch_optional(&*pool)

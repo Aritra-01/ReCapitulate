@@ -1,7 +1,7 @@
 //! Exam Handlers
 
 use crate::db::DbPool;
-use crate::models::exam::{CreateExamRequest, Exam, ExamType, ExamWithStats, UpdateExamRequest};
+use crate::models::exam::{CreateExamRequest, Exam, ExamWithStats, UpdateExamRequest};
 use crate::models::user::Claims;
 use axum::{
     extract::{Extension, Json, Path, Query, State},
@@ -11,7 +11,6 @@ use axum::{
 use chrono::Utc;
 use serde::Deserialize;
 use std::sync::Arc;
-use ulid::Ulid;
 
 #[derive(Deserialize)]
 pub struct ExamQuery {
@@ -150,7 +149,7 @@ pub async fn update_exam(
     Path(id): Path<String>,
     Json(req): Json<UpdateExamRequest>,
 ) -> impl IntoResponse {
-    let mut exam = sqlx::query_as::<_, Exam>("SELECT * FROM exams WHERE id = $1")
+    let exam = sqlx::query_as::<_, Exam>("SELECT * FROM exams WHERE id = $1")
         .bind(&id)
         .fetch_optional(&*pool)
         .await;

@@ -13,7 +13,6 @@ use axum::{
 use chrono::Utc;
 use serde::Deserialize;
 use std::sync::Arc;
-use ulid::Ulid;
 
 #[derive(Deserialize)]
 pub struct SubjectQuery {
@@ -144,7 +143,7 @@ pub async fn update_subject(
     Path(id): Path<String>,
     Json(req): Json<UpdateSubjectRequest>,
 ) -> impl IntoResponse {
-    let mut subject = sqlx::query_as::<_, Subject>("SELECT * FROM subjects WHERE id = $1")
+    let subject = sqlx::query_as::<_, Subject>("SELECT * FROM subjects WHERE id = $1")
         .bind(&id)
         .fetch_optional(&*pool)
         .await;
