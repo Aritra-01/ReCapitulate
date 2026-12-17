@@ -122,3 +122,41 @@ pub async fn api_rate_limit_middleware(
 mod gov {
     pub use governor::*;
 }
+/// CORS middleware - adds Access-Control headers and handles OPTIONS preflights
+pub async fn cors_middleware(
+    mut request: Request,
+    next: Next,
+) -> Response {
+    let allowed_origin = std::env::var("FRONTEND_URL")
+        .unwrap_or_else(|_| "http://localhost:5173".to_string());
+    // Handle OPTIONS preflight
+    if request.method() == axum::http::Method::OPTIONS {
+        let mut response = Response::new(axum::body::Body::empty());
+        *response.headers_mut().entry(axum::http::header::ACCESS_CONTROL_ALLOW_ORIGIN).or_insert_with(|| {
+            axum::http::HeaderValue::try_from(allowed_origin.as_str()).unwrap()
+        }) = axum::http::HeaderValue::from_str(allowed_origin.as_str()).unwrap();
+        *response.headers_mut().entry(axum::http::header::ACCESS_CONTROL_ALLOW_METHODS).or_insert_with(|| {
+            axum::http::HeaderValue::from_static("GET, POST, PUT, DELETE, OPTIONS")
+        }) = axum::http::HeaderValue::from_static("GET, POST, PUT, DELETE, OPTIONS");
+        *response.headers_mut().entry(axum::http::header::ACCESS_CONTROL_ALLOW_HEADERS).or_insert_with(|| {
+            axum::http::HeaderValue::from_static("Content-Type, Authorization")
+        }) = axum::http::HeaderValue::from_static("Content-Type, Authorization");
+        *response.headers_mut().entry(axum::http::header::ACCESS_CONTROL_ALLOW_CREDENTIALS).or_insert_with(|| {
+            axum::http::HeaderValue::from_static("true")
+        }) = axum::http::HeaderValue::from_static("true");
+        return response;
+    }
+    let response = next.run(request).await;
+    // Add CORS headers to the actual response
+    if let Some(origin) = request.headers().get(axum::http::header::ORIGIN) {
+        if let Ok(origin_str) = origin.to_str() {
+            *response.headers_mut().entry(axum::http::header::ACCESS_CONTROL_ALLOW_ORIGIN).or_insert_with(|| {
+                axum::http::HeaderValue::try_from(origin_str).unwrap()
+            }) = origin.clone();
+        }
+    }
+    *response.headers_mut().entry(axum::http::header::ACCESS_CONTROL_ALLOW_CREDENTIALS).or_insert_with(|| {
+        axum::http::HeaderValue::from_static("true")
+    }) = axum::http::HeaderValue::from_static("true");
+    response
+}
