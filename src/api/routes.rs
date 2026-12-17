@@ -2,7 +2,7 @@
 
 use crate::api::middleware::{
     admin_middleware, api_rate_limit_middleware, auth_middleware,
-    auth_rate_limit_middleware, optional_auth_middleware, RateLimiterState,
+    auth_rate_limit_middleware, optional_auth_middleware, cors_middleware, RateLimiterState,
 };
 use crate::db::DbPool;
 use crate::services::achievement_service::AchievementService;
@@ -243,6 +243,7 @@ pub fn create_router(state: AppState) -> Router {
         .merge(protected_routes)
         .merge(admin_routes)
         .with_state(state)
+        .layer(middleware::from_fn(cors_middleware))
 }
 
 /// Health check endpoint
